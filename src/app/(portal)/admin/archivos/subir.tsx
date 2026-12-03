@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { nombreSeguro } from "@/lib/formato";
 import { crearClienteNavegador } from "@/lib/supabase/navegador";
 import type { Ambito, Categoria, Marca } from "@/lib/types";
 
@@ -16,16 +17,6 @@ interface Resultado {
   nombre: string;
   ok: boolean;
   detalle?: string;
-}
-
-/** Nombre seguro para guardar en el almacenamiento: sin acentos, espacios ni símbolos. */
-export function nombreSeguro(nombre: string) {
-  return nombre
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^A-Za-z0-9._-]+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_|_$/g, "");
 }
 
 const campo = "h-11 rounded-lg border border-borde bg-white px-3 text-tinta";
