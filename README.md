@@ -44,6 +44,7 @@ Abre http://localhost:3000. Sin variables de entorno arranca en **modo demo**: s
 4. Crea el primer usuario administrador en Authentication y su fila en `perfiles` con rol `admin`.
 5. A partir de ahí, todo se hace desde la pestaña **Administración** del portal (solo la ve el equipo interno):
    - **Archivos:** subir archivos a una carpeta común de marca o a la carpeta privada de un cliente, y borrarlos. Se suben directamente del navegador a Supabase (máximo 50 MB por archivo en el plan gratuito).
+   - **Google Drive:** copia al portal la carpeta del Drive (`Comun/<Marca>/<Carpeta>` y `Clientes/<Cliente>/<Carpeta>`). Necesita en Vercel `GOOGLE_SERVICE_ACCOUNT_JSON` (clave JSON de una cuenta de servicio de Google Cloud con la Drive API activada) y `DRIVE_CARPETA_RAIZ` (id de la carpeta), y la carpeta compartida como lector con el email de la cuenta de servicio. Migración `0004_drive.sql`.
    - **Clientes y usuarios:** crear clientes, elegir sus marcas y dar acceso a personas. El usuario se crea antes en Supabase (Authentication → Users → Add user) y después se le asigna cliente y tipo con «Dar acceso».
 
 ## Cómo funcionan los permisos

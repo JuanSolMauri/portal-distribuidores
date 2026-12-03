@@ -33,3 +33,24 @@ export function decodificar(valor: string): string {
     return valor;
   }
 }
+
+/** Nombre seguro para guardar en el almacenamiento: sin acentos, espacios ni símbolos. */
+export function nombreSeguro(nombre: string) {
+  return nombre
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^A-Za-z0-9._-]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_|_$/g, "");
+}
+
+/** Para comparar nombres de carpetas: sin acentos, mayúsculas ni espacios de más. */
+export function normalizar(texto: string) {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
