@@ -185,10 +185,16 @@ export async function copiar(supabase: Supabase, c: Copia): Promise<void> {
   const final = nombreFinal(c.nombre, c.mimeDrive);
   let ruta = `${carpeta}/${nombreSeguro(final) || "archivo"}`;
   // Si ya hay otro archivo con el mismo nombre en esa carpeta, se distingue con el id de Drive.
-  const { data: ocupada } = await supabase.from("materiales").select("drive_id").eq("ruta_archivo", ruta).maybeSingle();
-  if (ocupada && ocupada.drive_id !== c.driveId) ruta = ruta.replace(/(\.[^./]+)?$/, `-${c.driveId.slice(0, 8)}$1`);
-
-  const { data: anterior } = await supabase.from("materiales").select("ruta_archivo").eq("drive_id", c.driveId).maybeSingle();
+  const { data: ocupada } = await supabase.from("materiales").select("id, drive_id").eq("ruta_archivo", ruta).maybeSingle();
+  let { data: anterior } = await supabase.from("materiales").select("ruta_archivo").eq("drive_id", c.driveId).maybeSingle();
+  if (ocupada && ocupada.drive_id === null && !anterior) {
+    // Es el mismo archivo subido antes a mano: se adopta en lugar de duplicarlo.
+    const { error } = await supabase.from("materiales").update({ drive_id: c.driveId }).eq("id", ocupada.id);
+    if (error) throw new Error(error.message);
+    anterior = { ruta_archivo: ruta };
+  } else if (ocupada && ocupada.drive_id !== c.driveId) {
+    ruta = ruta.replace(/(\.[^./]+)?$/, `-${c.driveId.slice(0, 8)}$1`);
+  }
 
   const { error: errorFila } = await supabase.from("materiales").upsert(
     {
