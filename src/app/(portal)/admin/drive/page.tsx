@@ -21,7 +21,7 @@ export default async function AdminDrive() {
           <li><strong>Clientes / Cliente / Carpeta</strong>: solo lo ve ese cliente. El cliente tiene que existir en «Clientes y usuarios» con el mismo nombre.</li>
           <li>Las carpetas se llaman como en el portal: Presentacion, Fotos del Producto, Logotipos, Videos de Presentacion, Material PLV, Lista de Precios, Contrato, Business Plan, Forecast.</li>
           <li>Las presentaciones y documentos de Google se copian como PDF y las hojas de cálculo como Excel. Máximo 50 MB por archivo.</li>
-          <li>Lo que subas a mano en «Archivos» no se toca.</li>
+          <li>Lo que subas a mano en «Archivos» no se toca. Si el Drive tiene un archivo con el mismo nombre en la misma carpeta, no se duplica: el del portal pasa a seguir al del Drive.</li>
         </ul>
         {cfg.ok ? (
           <p className="text-suave">
