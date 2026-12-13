@@ -54,3 +54,17 @@ export function normalizar(texto: string) {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** 1234.5 → "1.234,50 €" */
+export function dinero(valor: number | null, moneda = "EUR"): string {
+  if (valor == null) return "—";
+  return new Intl.NumberFormat("es-ES", { style: "currency", currency: moneda || "EUR" }).format(valor);
+}
+
+export function fecha(iso: string, conHora = false): string {
+  return new Date(iso).toLocaleString("es-ES", {
+    day: "2-digit", month: "2-digit", year: "numeric",
+    ...(conHora ? { hour: "2-digit", minute: "2-digit" } : {}),
+    timeZone: "Europe/Madrid",
+  });
+}
