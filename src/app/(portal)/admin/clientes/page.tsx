@@ -72,10 +72,18 @@ export default async function AdminClientes({ searchParams }: { searchParams: Pa
           <div key={c.id} className="flex flex-col gap-3 rounded-xl border border-borde bg-white p-5">
           <form action={actualizarCliente} className="flex flex-col gap-4">
             <input type="hidden" name="id" value={c.id} />
-            <div className="grid gap-4 sm:grid-cols-[2fr_1fr_auto]">
+            <div className="grid gap-4 sm:grid-cols-[140px_2fr_2fr_1fr_auto]">
               <label className="flex flex-col gap-1.5 text-sm text-suave">
-                Nombre
+                Nº de cliente
+                <input name="codigo" defaultValue={c.codigoCliente ?? ""} inputMode="numeric" pattern="[0-9]*" placeholder="10017" className={campo} />
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm text-suave">
+                Nombre (carpeta del Drive)
                 <input name="nombre" defaultValue={c.nombre} required className={campo} />
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm text-suave">
+                Nombre comercial
+                <input name="comercial" defaultValue={c.nombreComercial ?? ""} placeholder="Ej.: Enertek" className={campo} />
               </label>
               <label className="flex flex-col gap-1.5 text-sm text-suave">
                 País
@@ -101,10 +109,18 @@ export default async function AdminClientes({ searchParams }: { searchParams: Pa
 
         <form action={crearCliente} className="flex flex-col gap-4 rounded-xl border border-dashed border-[#c5ced8] bg-white p-5">
           <h3 className="font-semibold">Nuevo cliente</h3>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-[140px_2fr_2fr_1fr]">
             <label className="flex flex-col gap-1.5 text-sm text-suave">
-              Nombre
+              Nº de cliente
+              <input name="codigo" inputMode="numeric" pattern="[0-9]*" placeholder="10017" className={campo} />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm text-suave">
+              Nombre (carpeta del Drive)
               <input name="nombre" required placeholder="Ej.: Alex" className={campo} />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm text-suave">
+              Nombre comercial
+              <input name="comercial" placeholder="Ej.: Enertek" className={campo} />
             </label>
             <label className="flex flex-col gap-1.5 text-sm text-suave">
               País

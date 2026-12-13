@@ -65,15 +65,33 @@ async function guardarMarcas(supabase: Awaited<ReturnType<typeof crearClienteSer
   return null;
 }
 
+/** Número de cliente del ERP: vacío o un número entero positivo. */
+function codigoCliente(form: FormData): number | null | "error" {
+  const v = texto(form, "codigo");
+  if (!v) return null;
+  return /^\d{1,9}$/.test(v) ? Number(v) : "error";
+}
+
+/** Mensaje claro si el número de cliente ya lo tiene otro cliente. */
+const errorCodigo = (m: string) =>
+  /distribuidores_codigo_cliente|duplicate key/.test(m) ? "Ese número de cliente ya lo tiene otro cliente." : m;
+
 export async function crearCliente(form: FormData) {
   const ruta = "/admin/clientes";
   const supabase = await exigirInterno(ruta);
   const nombre = texto(form, "nombre");
   const pais = texto(form, "pais");
   if (!nombre || !pais) volver(ruta, "error", "Escribe el nombre y el país del cliente.");
+  const codigo = codigoCliente(form);
+  if (codigo === "error") volver(ruta, "error", "El número de cliente solo puede tener cifras (p. ej. 10017).");
+  const nombre_comercial = texto(form, "comercial") || null;
 
-  const { data, error } = await supabase.from("distribuidores").insert({ nombre, pais }).select("id").single();
-  if (error || !data) volver(ruta, "error", `No se pudo crear el cliente: ${error?.message}`);
+  const { data, error } = await supabase
+    .from("distribuidores")
+    .insert({ nombre, pais, codigo_cliente: codigo, nombre_comercial })
+    .select("id")
+    .single();
+  if (error || !data) volver(ruta, "error", `No se pudo crear el cliente: ${errorCodigo(error?.message ?? "")}`);
 
   const fallo = await guardarMarcas(supabase, data.id, form.getAll("marcas").map(String));
   if (fallo) volver(ruta, "error", `Cliente creado, pero no se guardaron sus marcas: ${fallo}`);
@@ -89,12 +107,14 @@ export async function actualizarCliente(form: FormData) {
   const nombre = texto(form, "nombre");
   const pais = texto(form, "pais");
   if (!nombre || !pais) volver(ruta, "error", "El cliente necesita nombre y país.");
+  const codigo = codigoCliente(form);
+  if (codigo === "error") volver(ruta, "error", "El número de cliente solo puede tener cifras (p. ej. 10017).");
 
   const { error } = await supabase
     .from("distribuidores")
-    .update({ nombre, pais, activo: form.get("activo") === "on" })
+    .update({ nombre, pais, codigo_cliente: codigo, nombre_comercial: texto(form, "comercial") || null, activo: form.get("activo") === "on" })
     .eq("id", id);
-  if (error) volver(ruta, "error", `No se pudo guardar: ${error.message}`);
+  if (error) volver(ruta, "error", `No se pudo guardar: ${errorCodigo(error.message)}`);
 
   const fallo = await guardarMarcas(supabase, id, form.getAll("marcas").map(String));
   if (fallo) volver(ruta, "error", `No se guardaron las marcas: ${fallo}`);
