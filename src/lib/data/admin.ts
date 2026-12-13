@@ -7,6 +7,9 @@ export interface ClienteAdmin {
   nombre: string;
   pais: string;
   activo: boolean;
+  /** Número de cliente en el ERP (TCLIENT.CODI). */
+  codigoCliente: number | null;
+  nombreComercial: string | null;
   marcaIds: string[];
 }
 
@@ -22,7 +25,7 @@ export async function listarClientes(): Promise<ClienteAdmin[]> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from("distribuidores")
-    .select("id, nombre, pais, activo, distribuidor_marca(marca_id, activa)")
+    .select("id, nombre, pais, activo, codigo_cliente, nombre_comercial, distribuidor_marca(marca_id, activa)")
     .order("nombre");
   if (error) console.error("[admin] clientes", error);
   return (data ?? []).map((d) => ({
@@ -30,6 +33,8 @@ export async function listarClientes(): Promise<ClienteAdmin[]> {
     nombre: d.nombre,
     pais: d.pais,
     activo: d.activo,
+    codigoCliente: d.codigo_cliente ?? null,
+    nombreComercial: d.nombre_comercial ?? null,
     marcaIds: ((d.distribuidor_marca ?? []) as { marca_id: string; activa: boolean }[])
       .filter((x) => x.activa)
       .map((x) => x.marca_id),
