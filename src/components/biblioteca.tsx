@@ -17,6 +17,8 @@ interface Props {
   filtroMarca: boolean;
   /** Página de una sola categoría (Invoices): sin filtro de tipo. */
   soloCategoria?: boolean;
+  /** Dentro de otra página (Invoices), el título va como subtítulo. */
+  subseccion?: boolean;
 }
 
 const chip = (activo: boolean) =>
@@ -25,7 +27,7 @@ const chip = (activo: boolean) =>
   }`;
 
 /** Lista de materiales con filtros por marca y categoría y botón de descarga. */
-export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca, categoria, aviso, filtroMarca, soloCategoria = false }: Props) {
+export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca, categoria, aviso, filtroMarca, soloCategoria = false, subseccion = false }: Props) {
   const enlace = (m?: string, c?: string) => {
     const q = new URLSearchParams();
     if (m) q.set("marca", m);
@@ -43,7 +45,7 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{titulo}</h1>
+        {subseccion ? <h2 className="text-lg font-semibold">{titulo}</h2> : <h1 className="text-2xl font-semibold">{titulo}</h1>}
         <p className="text-suave">{descripcion}</p>
       </div>
 

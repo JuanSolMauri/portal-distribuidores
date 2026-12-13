@@ -3,7 +3,7 @@ import { Mensaje } from "@/components/mensaje";
 import { obtenerContexto } from "@/lib/data";
 import { archivosExcel, listarAsignaciones, listarListas } from "@/lib/data/pedidos";
 import { fecha } from "@/lib/formato";
-import { asignarListas, borrarLista } from "./acciones";
+import { asignarListas, borrarLista, importarStock } from "./acciones";
 import { ImportarLista } from "./importar";
 
 export const maxDuration = 60;
@@ -89,6 +89,31 @@ export default async function AdminListas({ searchParams }: { searchParams: Para
       </section>
 
       <ImportarLista archivos={archivos} marcas={ctx.marcas} demo={demo} />
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Stock</h2>
+        <p className="text-sm text-suave">
+          El stock solo lo ve el equipo interno en el Order Form (nunca los distribuidores). Sube al Drive un Excel con una columna
+          «EAN» y otra «STOCK», sincroniza y elígelo aquí. Sustituye el stock anterior de esa marca.
+        </p>
+        <form action={importarStock} className="flex flex-wrap items-end gap-3 rounded-xl border border-borde bg-white p-4">
+          <label className="flex flex-col gap-1 text-sm text-suave">
+            Archivo
+            <select name="material" required defaultValue="" className={`${campo} min-w-72`}>
+              <option value="" disabled>Elige un Excel…</option>
+              {archivos.map((a) => <option key={a.id} value={a.id}>{a.titulo} · {a.donde}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-suave">
+            Marca
+            <select name="marca" required defaultValue="" className={campo}>
+              <option value="" disabled>Elige…</option>
+              {ctx.marcas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+            </select>
+          </label>
+          <button disabled={demo} className="h-10 rounded-lg bg-acento px-4 font-semibold text-white hover:bg-acento-oscuro disabled:opacity-50">Importar stock</button>
+        </form>
+      </section>
     </div>
   );
 }

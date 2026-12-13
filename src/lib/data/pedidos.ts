@@ -35,6 +35,8 @@ export interface ProductoLista {
   caja: number | null;
   precio: number;
   pvp: number | null;
+  /** Solo para el equipo interno: unidades en stock (null si no se ha importado). */
+  stock?: number | null;
 }
 
 /** Lo que un distribuidor puede pedir de una marca. */
@@ -85,7 +87,12 @@ const num = (v: unknown) => (v == null ? null : Number(v));
  */
 export async function catalogoPedido(ctx: Contexto, distribuidorId: string): Promise<CatalogoMarca[]> {
   if (!esInterno(ctx.usuario.rol) && distribuidorId !== ctx.distribuidor?.id) return [];
-  if (modoDemo) return demo.catalogo(distribuidorId);
+  if (modoDemo) {
+    const c = demo.catalogo(distribuidorId);
+    if (!esInterno(ctx.usuario.rol)) return c;
+    // Stock de ejemplo para la vista del equipo interno.
+    return c.map((m) => ({ ...m, productos: m.productos.map((p, i) => ({ ...p, stock: (i * 137) % 900 })) }));
+  }
 
   const supabase = await crearClienteServidor();
   const { data: filas, error } = await supabase
@@ -111,6 +118,12 @@ export async function catalogoPedido(ctx: Contexto, distribuidorId: string): Pro
         .order("orden")
         .limit(5000);
       productos = (data ?? []).map((p) => ({ ...p, precio: Number(p.precio), pvp: num(p.pvp) }));
+      // El stock solo lo ve el equipo interno (y RLS lo oculta a los distribuidores).
+      if (esInterno(ctx.usuario.rol)) {
+        const { data: st } = await supabase.from("stock_productos").select("ean, unidades").eq("marca_id", marca.id);
+        const porEan = new Map((st ?? []).map((x) => [x.ean as string, Number(x.unidades)]));
+        productos = productos.map((p) => ({ ...p, stock: p.ean ? porEan.get(p.ean) ?? null : null }));
+      }
     }
     resultado.push({ marca, lista, productos });
   }

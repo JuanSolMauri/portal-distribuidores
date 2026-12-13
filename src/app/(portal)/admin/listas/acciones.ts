@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { modoDemo } from "@/lib/config";
 import { obtenerContexto } from "@/lib/data";
-import { leerListaExcel } from "@/lib/listas/excel";
+import { leerFilasExcel, leerListaExcel } from "@/lib/listas/excel";
+import { interpretarStock } from "@/lib/listas/stock";
 import type { ProductoLeido } from "@/lib/listas/interpretar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { esInterno } from "@/lib/types";
@@ -127,4 +128,44 @@ export async function asignarListas(form: FormData) {
   }
   revalidatePath("/pedidos");
   volver("ok", "Listas asignadas.");
+}
+
+/**
+ * Importa el stock de una marca desde un Excel con columnas EAN y STOCK (o EXISTENCIAS, AVAILABLE…).
+ * Sustituye todo el stock anterior de esa marca. Solo lo ve el equipo interno.
+ */
+export async function importarStock(form: FormData) {
+  if (modoDemo) volver("error", "En modo demo no se pueden guardar cambios.");
+  const supabase = await exigirInterno();
+  const materialId = String(form.get("material") ?? "");
+  const marcaId = String(form.get("marca") ?? "");
+  if (!materialId || !marcaId) volver("error", "Elige el archivo de stock y la marca.");
+
+  const { data: m } = await supabase.from("materiales").select("titulo, ruta_archivo, tamano_bytes").eq("id", materialId).maybeSingle();
+  if (!m) volver("error", "Ese archivo ya no está en el portal.");
+  if ((m.tamano_bytes ?? 0) > MAX_BYTES) volver("error", "El archivo pesa más de 50 MB.");
+  const { data: archivo, error: errorDescarga } = await supabase.storage.from("marketing").download(m.ruta_archivo);
+  if (errorDescarga || !archivo) volver("error", `No se pudo abrir el archivo: ${errorDescarga?.message ?? "sin datos"}`);
+
+  let stock = new Map<string, number>();
+  try {
+    for (const h of await leerFilasExcel(await archivo.arrayBuffer())) {
+      for (const [ean, n] of interpretarStock(h.hoja, h.filas).stock) stock.set(ean, (stock.get(ean) ?? 0) + n);
+    }
+  } catch (e) {
+    console.error("[stock] leer excel", e);
+    volver("error", "No se pudo leer el Excel. ¿Es un archivo .xlsx?");
+  }
+  if (!stock.size) volver("error", "No se ha encontrado ninguna fila con EAN y stock. El Excel necesita una cabecera con «EAN» y «STOCK».");
+  if (stock.size > 20000) stock = new Map([...stock].slice(0, 20000));
+
+  const { error: errorBorrar } = await supabase.from("stock_productos").delete().eq("marca_id", marcaId);
+  if (errorBorrar) volver("error", `No se pudo guardar el stock: ${errorBorrar.message}`);
+  const filas = [...stock].map(([ean, unidades]) => ({ marca_id: marcaId, ean, unidades, archivo: m.titulo }));
+  for (let i = 0; i < filas.length; i += 1000) {
+    const { error } = await supabase.from("stock_productos").insert(filas.slice(i, i + 1000));
+    if (error) volver("error", `No se pudo guardar el stock: ${error.message}`);
+  }
+  revalidatePath("/pedidos");
+  volver("ok", `Stock importado: ${filas.length} productos de «${m.titulo}».`);
 }
