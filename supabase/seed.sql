@@ -17,5 +17,7 @@ insert into public.categorias_marketing (slug, nombre, ambito, orden) values
   ('lista-de-precios', 'Lista de precios', 'cliente', 10),
   ('contrato', 'Contrato', 'cliente', 11),
   ('business-plan', 'Business Plan', 'cliente', 12),
-  ('forecast', 'Forecast', 'cliente', 13)
+  ('forecast', 'Forecast', 'cliente', 13),
+  ('documentos', 'Documentos', 'cliente', 14),
+  ('order-form', 'Order Form', 'cliente', 15)
 on conflict (slug) do update set nombre = excluded.nombre, ambito = excluded.ambito, orden = excluded.orden;

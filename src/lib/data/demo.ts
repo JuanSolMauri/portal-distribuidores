@@ -22,6 +22,8 @@ export const categorias: Categoria[] = [
   { slug: "contrato", nombre: "Contrato", ambito: "cliente", orden: 11 },
   { slug: "business-plan", nombre: "Business Plan", ambito: "cliente", orden: 12 },
   { slug: "forecast", nombre: "Forecast", ambito: "cliente", orden: 13 },
+  { slug: "documentos", nombre: "Documentos", ambito: "cliente", orden: 14 },
+  { slug: "order-form", nombre: "Order Form", ambito: "cliente", orden: 15 },
 ];
 
 const titulo = (archivo: string) => archivo.replace(/\.[a-z]+$/i, "");

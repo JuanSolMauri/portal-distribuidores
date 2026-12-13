@@ -41,7 +41,10 @@ interface Destino {
   texto: string;
 }
 
-/** Recorre Drive (Comun/<Marca>/<Carpeta> y Clientes/<Cliente>/<Carpeta>) y lo compara con el portal. */
+/**
+ * Recorre Drive y lo compara con el portal:
+ *   Comun/<Marca>/<Carpeta>, Clientes/<Cliente>/<Marca>/<Carpeta> y Clientes/<Cliente>/<Carpeta>.
+ */
 export async function calcularPlan(supabase: Supabase): Promise<Plan> {
   const cfg = configuracionDrive();
   if (!cfg.ok) throw new Error(`Falta configurar en Vercel: ${cfg.falta.join(", ")}.`);
@@ -60,6 +63,9 @@ export async function calcularPlan(supabase: Supabase): Promise<Plan> {
   const buscarCategoria = (nombre: string) =>
     (categorias ?? []).find((c) => normalizar(c.nombre) === normalizar(nombre) || normalizar(c.slug) === normalizar(nombre));
 
+  const buscarMarca = (nombre: string) =>
+    (marcas ?? []).find((x) => normalizar(x.nombre) === normalizar(nombre) || normalizar(x.slug) === normalizar(nombre));
+
   const raiz = await listarCarpeta(cfg.raiz);
   const carpeta = (nombre: string) => raiz.find((h) => h.mimeType === CARPETA && normalizar(h.name) === nombre);
   const comun = carpeta("comun");
@@ -69,8 +75,8 @@ export async function calcularPlan(supabase: Supabase): Promise<Plan> {
   const encontrados: { archivo: ArchivoDrive; destino: Destino }[] = [];
 
   /** Dentro de la carpeta de una marca o de un cliente: una subcarpeta por categoría. */
-  async function recorrer(carpetaId: string, ruta: string, base: Omit<Destino, "categoria" | "texto">) {
-    for (const hijo of await listarCarpeta(carpetaId)) {
+  async function recorrer(carpetaId: string, ruta: string, base: Omit<Destino, "categoria" | "texto">, hijos?: ArchivoDrive[]) {
+    for (const hijo of hijos ?? (await listarCarpeta(carpetaId))) {
       if (hijo.mimeType !== CARPETA) {
         avisos.push(`${ruta}/${hijo.name}: está suelto; ponlo dentro de una carpeta (Presentacion, Logotipos…).`);
         continue;
@@ -89,7 +95,7 @@ export async function calcularPlan(supabase: Supabase): Promise<Plan> {
   if (comun) {
     for (const m of await listarCarpeta(comun.id)) {
       if (m.mimeType !== CARPETA) continue;
-      const marca = (marcas ?? []).find((x) => normalizar(x.nombre) === normalizar(m.name) || normalizar(x.slug) === normalizar(m.name));
+      const marca = buscarMarca(m.name);
       if (!marca) {
         avisos.push(`Comun/${m.name}: no hay ninguna marca con ese nombre en el portal; se ignora.`);
         continue;
@@ -105,7 +111,18 @@ export async function calcularPlan(supabase: Supabase): Promise<Plan> {
         avisos.push(`Clientes/${c.name}: crea antes el cliente «${c.name}» en Clientes y usuarios; mientras tanto se ignora.`);
         continue;
       }
-      await recorrer(c.id, `Clientes/${cliente.nombre}`, { marcaId: null, distribuidorId: cliente.id });
+      // Dentro del cliente puede haber una carpeta por marca (Clientes/<Cliente>/<Marca>/<Carpeta>)
+      // o directamente las carpetas (Clientes/<Cliente>/<Carpeta>, documentos sin marca).
+      const sueltos: ArchivoDrive[] = [];
+      for (const h of await listarCarpeta(c.id)) {
+        const marca = h.mimeType === CARPETA ? buscarMarca(h.name) : undefined;
+        if (marca) {
+          await recorrer(h.id, `Clientes/${cliente.nombre}/${marca.nombre}`, { marcaId: marca.id, distribuidorId: cliente.id });
+        } else {
+          sueltos.push(h);
+        }
+      }
+      await recorrer(c.id, `Clientes/${cliente.nombre}`, { marcaId: null, distribuidorId: cliente.id }, sueltos);
     }
   }
 
@@ -174,12 +191,17 @@ export async function copiar(supabase: Supabase, c: Copia): Promise<void> {
   if (datos.byteLength > MAX_BYTES) throw new Error("Pesa más de 50 MB, el máximo de Supabase gratis.");
 
   let carpeta: string;
-  if (c.distribuidorId) {
-    carpeta = `clientes/${c.distribuidorId}/${c.categoria}`;
-  } else {
-    const { data: marca } = await supabase.from("marcas").select("slug").eq("id", c.marcaId ?? "").maybeSingle();
+  let slugMarca: string | null = null;
+  if (c.marcaId) {
+    const { data: marca } = await supabase.from("marcas").select("slug").eq("id", c.marcaId).maybeSingle();
     if (!marca) throw new Error("La marca ya no existe en el portal.");
-    carpeta = `comun/${marca.slug}/${c.categoria}`;
+    slugMarca = marca.slug;
+  }
+  if (c.distribuidorId) {
+    carpeta = slugMarca ? `clientes/${c.distribuidorId}/${slugMarca}/${c.categoria}` : `clientes/${c.distribuidorId}/${c.categoria}`;
+  } else {
+    if (!slugMarca) throw new Error("Falta la marca.");
+    carpeta = `comun/${slugMarca}/${c.categoria}`;
   }
 
   const final = nombreFinal(c.nombre, c.mimeDrive);

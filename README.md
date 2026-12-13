@@ -11,7 +11,8 @@ Igual que la carpeta "Internacional" de Drive:
 ```
 Internacional/
 ├── Comun/<Marca>/<Categoría>     → Marketing: lo ven todos los clientes con esa marca
-└── Clientes/<Cliente>/<Categoría> → Mis documentos: solo lo ve ese cliente
+└── Clientes/<Cliente>/<Marca>/<Categoría> → Mis documentos: solo lo ve ese cliente
+    (también vale Clientes/<Cliente>/<Categoría> para documentos sin marca)
 ```
 
 - Categorías comunes: Presentación, Fotos del producto, Logotipos, Vídeos de presentación, Material PLV.
@@ -45,7 +46,7 @@ Abre http://localhost:3000. Sin variables de entorno arranca en **modo demo**: s
 4. Crea el primer usuario administrador en Authentication y su fila en `perfiles` con rol `admin`.
 5. A partir de ahí, todo se hace desde la pestaña **Administración** del portal (solo la ve el equipo interno):
    - **Archivos:** subir archivos a una carpeta común de marca o a la carpeta privada de un cliente, y borrarlos. Se suben directamente del navegador a Supabase (máximo 50 MB por archivo en el plan gratuito).
-   - **Google Drive:** copia al portal la carpeta del Drive (`Comun/<Marca>/<Carpeta>` y `Clientes/<Cliente>/<Carpeta>`). Necesita en Vercel `GOOGLE_SERVICE_ACCOUNT_JSON` (clave JSON de una cuenta de servicio de Google Cloud con la Drive API activada) y `DRIVE_CARPETA_RAIZ` (id de la carpeta), y la carpeta compartida como lector con el email de la cuenta de servicio. Migración `0004_drive.sql`.
+   - **Google Drive:** copia al portal la carpeta del Drive (`Comun/<Marca>/<Carpeta>` y `Clientes/<Cliente>/<Marca>/<Carpeta>`). Necesita en Vercel `GOOGLE_SERVICE_ACCOUNT_JSON` (clave JSON de una cuenta de servicio de Google Cloud con la Drive API activada) y `DRIVE_CARPETA_RAIZ` (id de la carpeta), y la carpeta compartida como lector con el email de la cuenta de servicio. Migración `0004_drive.sql`; las carpetas Documentos y Order Form, `0006_carpetas_cliente.sql`.
    - **Listas de precios:** importar un Excel del portal (las Export Price List del Drive) como lista de una marca, y elegir qué lista usa cada cliente para cada marca. Se reconocen las columnas EAN, REF, DESCRIPTION, RRP y EXPORT/EXW PRICE y los títulos de sección; antes de guardar se ve una vista previa. Migración `0005_pedidos.sql`.
    - **Pedidos:** todos los pedidos de todos los clientes, con filtros y cambio de estado. En la pestaña Pedidos, el equipo interno elige «Ver como» un cliente para ver sus precios y pedir en su nombre. El precio de cada línea lo pone la base de datos (`crear_pedido`) con la lista del cliente, nunca el navegador.
    - **Clientes y usuarios:** crear clientes, elegir sus marcas y dar acceso a personas. El usuario se crea antes en Supabase (Authentication → Users → Add user) y después se le asigna cliente y tipo con «Dar acceso».
