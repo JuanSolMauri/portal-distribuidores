@@ -21,12 +21,12 @@ export default async function LayoutPortal({ children }: { children: React.React
     <div className="min-h-screen">
       <header className="flex flex-wrap items-center justify-between gap-3 bg-marino px-6 py-3.5 text-white">
         <div className="flex flex-col">
-          <span className="text-[15px] font-semibold">Portal de distribuidores</span>
-          <span className="text-xs text-[#b8c7d6]">Partner Portal</span>
+          <span className="text-[15px] font-semibold">Distributor Portal</span>
+          <span className="text-xs text-[#b8c7d6]">Danbel Group</span>
         </div>
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-end">
-            <span className="text-[13px] font-semibold">{ctx.distribuidor?.nombre ?? "Equipo interno"}</span>
+            <span className="text-[13px] font-semibold">{ctx.distribuidor?.nombre ?? "Internal team"}</span>
             <span className="text-xs text-[#b8c7d6]">
               {ctx.distribuidor ? `${ctx.distribuidor.pais} · ` : ""}
               {ctx.usuario.nombre}
@@ -34,7 +34,7 @@ export default async function LayoutPortal({ children }: { children: React.React
           </div>
           {ctx.modo === "supabase" && (
             <form action={salir}>
-              <button className="min-h-9 rounded-md border border-white/30 px-3 text-[13px] hover:bg-white/10">Salir</button>
+              <button className="min-h-9 rounded-md border border-white/30 px-3 text-[13px] hover:bg-white/10">Sign out</button>
             </form>
           )}
         </div>
@@ -48,8 +48,8 @@ export default async function LayoutPortal({ children }: { children: React.React
       )}
 
       <div className="flex flex-wrap items-center gap-2 border-b border-borde bg-white px-6 py-2.5">
-        <span className="mr-1 text-xs text-suave">{esInterno(ctx.usuario.rol) ? "Marcas:" : "Marcas autorizadas:"}</span>
-        {ctx.marcas.length === 0 && <span className="text-xs text-suave">ninguna todavía</span>}
+        <span className="mr-1 text-xs text-suave">{esInterno(ctx.usuario.rol) ? "Brands:" : "Authorised brands:"}</span>
+        {ctx.marcas.length === 0 && <span className="text-xs text-suave">none yet</span>}
         {ctx.marcas.map((m) => (
           <span key={m.id} className="rounded-full border border-acento px-3 py-1 text-[13px] font-medium text-acento">
             {m.nombre}

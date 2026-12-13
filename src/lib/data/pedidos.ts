@@ -7,10 +7,10 @@ import * as demo from "./demo-pedidos";
 export type EstadoPedido = "enviado" | "en_proceso" | "servido" | "cancelado";
 
 export const NOMBRE_ESTADO: Record<EstadoPedido, string> = {
-  enviado: "Enviado",
-  en_proceso: "En preparación",
-  servido: "Servido",
-  cancelado: "Cancelado",
+  enviado: "Sent",
+  en_proceso: "In preparation",
+  servido: "Shipped",
+  cancelado: "Cancelled",
 };
 export const ESTADOS = Object.keys(NOMBRE_ESTADO) as EstadoPedido[];
 

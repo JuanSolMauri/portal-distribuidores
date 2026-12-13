@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { obtenerContexto } from "@/lib/data";
-import { catalogoPedido, listarAsignaciones, listarPedidos } from "@/lib/data/pedidos";
+import { catalogoPedido, listarAsignaciones } from "@/lib/data/pedidos";
 import { esInterno } from "@/lib/types";
 import { FormularioPedido } from "./formulario";
-import { TablaPedidos } from "./tabla";
 
 type Params = Promise<{ marca?: string; distribuidor?: string }>;
 
@@ -26,7 +25,6 @@ export default async function Pedidos({ searchParams }: { searchParams: Params }
 
   const catalogo = distribuidorId ? await catalogoPedido(ctx, distribuidorId) : [];
   const elegida = catalogo.find((c) => c.marca.slug === marca) ?? catalogo.find((c) => c.lista) ?? catalogo[0];
-  const pedidos = distribuidorId ? (await listarPedidos(ctx, { distribuidorId })).slice(0, 20) : [];
   const enlace = (q: Record<string, string | undefined>) => {
     const p = new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => !!e[1]));
     return `/pedidos${p.size ? `?${p}` : ""}`;
@@ -36,16 +34,16 @@ export default async function Pedidos({ searchParams }: { searchParams: Params }
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Pedidos</h1>
+          <h1 className="text-2xl font-semibold">Order Form</h1>
           <p className="text-suave">
             {interno
-              ? "Elige un distribuidor para ver sus precios y hacer un pedido en su nombre."
-              : "Haz tu pedido por referencia y unidades con los precios de tu lista."}
+              ? "Choose a distributor to see their prices and place an order on their behalf."
+              : "Order by reference and units at your price list prices."}
           </p>
         </div>
         {interno && (
           <Link href="/admin/pedidos" className="inline-flex min-h-10 items-center rounded-lg border border-[#c5ced8] bg-white px-4 text-sm text-tinta no-underline">
-            Ver todos los pedidos
+            All orders
           </Link>
         )}
       </div>
@@ -53,27 +51,27 @@ export default async function Pedidos({ searchParams }: { searchParams: Params }
       {interno && (
         <form className="flex flex-wrap items-end gap-3 rounded-xl border border-borde bg-white p-4" action="/pedidos">
           <label className="flex flex-col gap-1 text-sm text-suave">
-            Ver como
+            View as
             <select name="distribuidor" defaultValue={distribuidorId ?? ""} className="h-10 min-w-64 rounded-lg border border-borde bg-white px-3 text-tinta">
-              <option value="">Elige un distribuidor…</option>
+              <option value="">Choose a distributor…</option>
               {clientes.map((c) => (
                 <option key={c.distribuidorId} value={c.distribuidorId}>{c.distribuidor}</option>
               ))}
             </select>
           </label>
-          <button className="h-10 rounded-lg bg-acento px-4 font-semibold text-white hover:bg-acento-oscuro">Ver</button>
-          {clientes.length === 0 && <p className="text-sm text-suave">Todavía no hay clientes. Créalos en Administración → Clientes y usuarios.</p>}
+          <button className="h-10 rounded-lg bg-acento px-4 font-semibold text-white hover:bg-acento-oscuro">View</button>
+          {clientes.length === 0 && <p className="text-sm text-suave">No clients yet. Create them in Administración → Clientes y usuarios.</p>}
         </form>
       )}
 
       {distribuidorId && catalogo.length === 0 && (
-        <p className="rounded-lg bg-white p-4 text-suave">{nombreDistribuidor} no tiene ninguna marca autorizada.</p>
+        <p className="rounded-lg bg-white p-4 text-suave">{nombreDistribuidor} has no authorised brands.</p>
       )}
 
       {elegida && (
         <>
           {catalogo.length > 1 && (
-            <nav aria-label="Marca del pedido" className="flex flex-wrap gap-2">
+            <nav aria-label="Order brand" className="flex flex-wrap gap-2">
               {catalogo.map((c) => (
                 <Link key={c.marca.id} href={enlace({ distribuidor: interno ? distribuidorId! : undefined, marca: c.marca.slug })} className={chip(c.marca.id === elegida.marca.id)}>
                   {c.marca.nombre}
@@ -81,14 +79,14 @@ export default async function Pedidos({ searchParams }: { searchParams: Params }
               ))}
             </nav>
           )}
-          {interno && <p className="text-sm text-suave">Estás viendo los precios de <strong className="text-tinta">{nombreDistribuidor}</strong>. Si envías el pedido, quedará a su nombre.</p>}
+          {interno && <p className="text-sm text-suave">You are viewing the prices of <strong className="text-tinta">{nombreDistribuidor}</strong>. If you send the order, it will be placed in their name.</p>}
           {!elegida.lista ? (
             <p className="rounded-lg bg-amber-50 p-4 text-amber-900">
-              Todavía no hay lista de precios asignada para {elegida.marca.nombre}.{" "}
-              {interno ? <Link href="/admin/listas">Asígnala en Administración → Listas de precios.</Link> : "Contacta con tu responsable de exportación."}
+              No price list assigned yet for {elegida.marca.nombre}.{" "}
+              {interno ? <Link href="/admin/listas">Assign it in Administración → Listas de precios.</Link> : "Please contact your export manager."}
             </p>
           ) : elegida.productos.length === 0 ? (
-            <p className="rounded-lg bg-amber-50 p-4 text-amber-900">La lista {elegida.lista.nombre} no tiene productos con precio.</p>
+            <p className="rounded-lg bg-amber-50 p-4 text-amber-900">Price list {elegida.lista.nombre} has no priced products.</p>
           ) : (
             <FormularioPedido
               key={`${distribuidorId}-${elegida.lista.id}`}
@@ -103,12 +101,6 @@ export default async function Pedidos({ searchParams }: { searchParams: Params }
         </>
       )}
 
-      {distribuidorId && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">{interno ? `Pedidos de ${nombreDistribuidor}` : "Mis pedidos"}</h2>
-          <TablaPedidos pedidos={pedidos} conDistribuidor={false} />
-        </section>
-      )}
     </div>
   );
 }

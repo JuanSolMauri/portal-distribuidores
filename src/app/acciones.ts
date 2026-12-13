@@ -11,11 +11,11 @@ export async function entrar(_prev: { error?: string } | undefined, form: FormDa
   if (modoDemo) redirect("/inicio");
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
-  if (!email || !password) return { error: "Escribe tu email y tu contraseña." };
+  if (!email || !password) return { error: "Enter your email and password." };
 
   const supabase = await crearClienteServidor();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: "Email o contraseña incorrectos." };
+  if (error) return { error: "Wrong email or password." };
   redirect("/inicio");
 }
 

@@ -3,9 +3,9 @@ import { EnConstruccion } from "@/components/en-construccion";
 export default function Contrato() {
   return (
     <EnConstruccion
-      titulo="Contrato"
-      descripcion="El contrato vigente del distribuidor y sus anexos, para ver y descargar."
-      puntos={["Vigencia, territorio y marcas", "PDF del contrato y anexos", "Aviso antes del vencimiento"]}
+      titulo="Contract"
+      descripcion="Your current distribution contract and its annexes, to view and download."
+      puntos={["Term, territory and brands", "Contract and annexes in PDF", "Reminder before expiry"]}
     />
   );
 }

@@ -23,11 +23,11 @@ export function FormularioPedido({ distribuidorId, marcaId, marcaNombre, listaNo
   const [enviando, iniciar] = useTransition();
 
   const secciones = useMemo(() => {
-    const q = busqueda.trim().toLocaleLowerCase("es");
+    const q = busqueda.trim().toLocaleLowerCase();
     const grupos = new Map<string, ProductoLista[]>();
     for (const p of productos) {
-      if (q && !`${p.referencia ?? ""} ${p.ean ?? ""} ${p.descripcion}`.toLocaleLowerCase("es").includes(q)) continue;
-      const nombre = p.seccion || "Productos";
+      if (q && !`${p.referencia ?? ""} ${p.ean ?? ""} ${p.descripcion}`.toLocaleLowerCase().includes(q)) continue;
+      const nombre = p.seccion || "Products";
       grupos.set(nombre, [...(grupos.get(nombre) ?? []), p]);
     }
     return [...grupos.entries()];
@@ -58,32 +58,32 @@ export function FormularioPedido({ distribuidorId, marcaId, marcaNombre, listaNo
   };
 
   return (
-    <section aria-label={`Pedido ${marcaNombre}`} className="flex flex-col gap-4">
+    <section aria-label={`Order ${marcaNombre}`} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-acento">{listaNombre}</p>
-          <h2 className="text-lg font-semibold">Pedido por líneas · {marcaNombre}</h2>
-          <p className="text-sm text-suave">Indica las unidades en cada línea. Los precios son los de tu lista, sin impuestos.</p>
+          <h2 className="text-lg font-semibold">Order form · {marcaNombre}</h2>
+          <p className="text-sm text-suave">Enter the units on each line. Prices are from your price list, excluding taxes.</p>
         </div>
         <label className="flex flex-col gap-1 text-sm text-suave">
-          Buscar
+          Search
           <input
             type="search"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Referencia, EAN o nombre"
+            placeholder="Reference, EAN or name"
             className="h-10 w-72 max-w-full rounded-lg border border-borde bg-white px-3 text-tinta"
           />
         </label>
       </div>
 
-      {secciones.length === 0 && <p className="rounded-lg bg-white p-4 text-suave">No hay productos que coincidan con la búsqueda.</p>}
+      {secciones.length === 0 && <p className="rounded-lg bg-white p-4 text-suave">No products match your search.</p>}
 
       {secciones.map(([nombre, lista]) => (
         <div key={nombre} className="overflow-hidden rounded-xl border border-borde bg-white">
           <div className="flex items-center justify-between border-b border-borde bg-[#f8fafb] px-4 py-2.5">
             <h3 className="font-semibold">{nombre}</h3>
-            <span className="text-xs text-suave">{lista.length} referencias</span>
+            <span className="text-xs text-suave">{lista.length} references</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] table-fixed text-sm">
@@ -100,12 +100,12 @@ export function FormularioPedido({ distribuidorId, marcaId, marcaNombre, listaNo
               <thead className="text-left text-xs text-suave">
                 <tr>
                   <th scope="col" className="px-4 py-2 font-medium">EAN / Ref.</th>
-                  <th scope="col" className="px-2 py-2 font-medium">Descripción</th>
-                  {conFormato && <th scope="col" className="px-2 py-2 font-medium">Formato</th>}
-                  {conCaja && <th scope="col" className="px-2 py-2 text-right font-medium">Caja</th>}
-                  <th scope="col" className="px-2 py-2 text-right font-medium">PVP</th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">Precio</th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">Unidades</th>
+                  <th scope="col" className="px-2 py-2 font-medium">Description</th>
+                  {conFormato && <th scope="col" className="px-2 py-2 font-medium">Size</th>}
+                  {conCaja && <th scope="col" className="px-2 py-2 text-right font-medium">Box</th>}
+                  <th scope="col" className="px-2 py-2 text-right font-medium">RRP</th>
+                  <th scope="col" className="px-2 py-2 text-right font-medium">Price</th>
+                  <th scope="col" className="px-2 py-2 text-right font-medium">Units</th>
                   <th scope="col" className="px-4 py-2 text-right font-medium">Total</th>
                 </tr>
               </thead>
@@ -133,11 +133,11 @@ export function FormularioPedido({ distribuidorId, marcaId, marcaNombre, listaNo
                           value={u || ""}
                           placeholder="0"
                           onChange={(e) => cambiar(p.id, e.target.value)}
-                          aria-label={`Unidades de ${p.descripcion}`}
+                          aria-label={`Units of ${p.descripcion}`}
                           className="h-9 w-24 rounded-md border border-borde px-2 text-right tabular-nums"
                         />
                         {p.caja && u > 0 && u % p.caja !== 0 && (
-                          <span className="mt-1 block text-xs text-amber-800">Caja de {p.caja}</span>
+                          <span className="mt-1 block text-xs text-amber-800">Box of {p.caja}</span>
                         )}
                       </td>
                       <td className="px-4 py-2 text-right align-top tabular-nums">{u ? dinero(Math.round(p.precio * u * 100) / 100, moneda) : ""}</td>
@@ -152,20 +152,20 @@ export function FormularioPedido({ distribuidorId, marcaId, marcaNombre, listaNo
 
       <div className="sticky bottom-0 flex flex-col gap-3 rounded-xl border border-borde bg-white p-4 shadow-[0_-4px_16px_rgba(18,38,58,0.08)]">
         <label className="flex flex-col gap-1 text-sm text-suave">
-          Observaciones para el pedido
+          Order notes
           <textarea
             value={observaciones}
             onChange={(e) => setObservaciones(e.target.value)}
             maxLength={1000}
             rows={2}
-            placeholder="Entrega, referencia interna u otras indicaciones…"
+            placeholder="Delivery, your PO number or other instructions…"
             className="rounded-lg border border-borde px-3 py-2 text-tinta"
           />
         </label>
         {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col">
-            <span className="text-sm text-suave">{lineas.length} productos · {totalUnidades} unidades</span>
+            <span className="text-sm text-suave">{lineas.length} products · {totalUnidades} units</span>
             <strong className="text-xl tabular-nums">Total {dinero(total, moneda)}</strong>
           </div>
           <button
@@ -174,7 +174,7 @@ export function FormularioPedido({ distribuidorId, marcaId, marcaNombre, listaNo
             disabled={!lineas.length || enviando}
             className="h-11 rounded-lg bg-acento px-6 font-semibold text-white hover:bg-acento-oscuro disabled:opacity-50"
           >
-            {enviando ? "Enviando…" : "Enviar pedido"}
+            {enviando ? "Sending…" : "Send order"}
           </button>
         </div>
       </div>

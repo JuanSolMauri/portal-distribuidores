@@ -9,16 +9,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const ctx = await obtenerContexto();
   if (!ctx) return NextResponse.redirect(new URL("/login", req.url));
   const r = await obtenerPedido(ctx, decodificar((await params).id));
-  if (!r) return new NextResponse("Pedido no encontrado", { status: 404 });
+  if (!r) return new NextResponse("Order not found", { status: 404 });
   const { pedido, lineas } = r;
 
   const libro = new ExcelJS.Workbook();
-  const hoja = libro.addWorksheet(`Pedido ${pedido.numero}`);
+  const hoja = libro.addWorksheet(`Order ${pedido.numero}`);
   const moneda = `#,##0.00 [$${pedido.moneda === "EUR" ? "€" : pedido.moneda}]`;
-  hoja.addRow([`Pedido Nº ${pedido.numero} · ${pedido.marca}`]).font = { bold: true, size: 14 };
-  hoja.addRow([`${pedido.distribuidor} · ${pedido.creadoEn.slice(0, 10)} · lista ${pedido.listaNombre}`]);
+  hoja.addRow([`Order No. ${pedido.numero} · ${pedido.marca}`]).font = { bold: true, size: 14 };
+  hoja.addRow([`${pedido.distribuidor} · ${pedido.creadoEn.slice(0, 10)} · price list ${pedido.listaNombre}`]);
   hoja.addRow([]);
-  const cabecera = hoja.addRow(["EAN", "Referencia", "Descripción", "Sección", "Formato", "Unidades", "Precio", "Total"]);
+  const cabecera = hoja.addRow(["EAN", "Reference", "Description", "Section", "Size", "Units", "Price", "Total"]);
   cabecera.font = { bold: true };
   for (const l of lineas) {
     hoja.addRow([l.ean ?? "", l.referencia ?? "", l.descripcion, l.seccion, l.formato ?? "", l.unidades, l.precio, l.subtotal]);
@@ -27,7 +27,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   total.font = { bold: true };
   if (pedido.observaciones) {
     hoja.addRow([]);
-    hoja.addRow(["Observaciones", pedido.observaciones]);
+    hoja.addRow(["Notes", pedido.observaciones]);
   }
   hoja.getColumn(1).numFmt = "@";
   hoja.getColumn(7).numFmt = moneda;
@@ -38,7 +38,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   return new NextResponse(datos as ArrayBuffer, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="pedido-${pedido.numero}.xlsx"`,
+      "Content-Disposition": `attachment; filename="order-${pedido.numero}.xlsx"`,
       "Cache-Control": "private, no-store",
     },
   });

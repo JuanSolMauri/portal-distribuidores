@@ -3,9 +3,9 @@ import { EnConstruccion } from "@/components/en-construccion";
 export default function Documentacion() {
   return (
     <EnConstruccion
-      titulo="Documentación"
-      descripcion="Documentación técnica y regulatoria por marca y país."
-      puntos={["Certificados y registros de producto", "Fichas de seguridad", "Condiciones logísticas"]}
+      titulo="Documents"
+      descripcion="Technical and regulatory documents by brand and country."
+      puntos={["Product certificates and registrations", "Safety data sheets", "Logistics conditions"]}
     />
   );
 }

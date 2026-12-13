@@ -1,17 +1,17 @@
 export function formatoTamano(bytes: number | null): string {
   if (bytes == null) return "";
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toLocaleString("es-ES", { maximumFractionDigits: 1 })} MB`;
+  return `${(bytes / (1024 * 1024)).toLocaleString("en-GB", { maximumFractionDigits: 1 })} MB`;
 }
 
 export function tipoArchivo(mime: string | null, ruta: string): string {
   const ext = ruta.split(".").pop()?.toLowerCase() ?? "";
   if (mime === "application/pdf" || ext === "pdf") return "PDF";
   if (ext === "xlsx" || ext === "xls") return "Excel";
-  if (mime?.startsWith("image/")) return "Imagen";
-  if (mime?.startsWith("video/")) return "Vídeo";
+  if (mime?.startsWith("image/")) return "Image";
+  if (mime?.startsWith("video/")) return "Video";
   if (ext === "zip") return "ZIP";
-  return ext.toUpperCase() || "Archivo";
+  return ext.toUpperCase() || "File";
 }
 
 export type TipoVista = "pdf" | "imagen" | "video";
@@ -55,14 +55,14 @@ export function normalizar(texto: string) {
     .trim();
 }
 
-/** 1234.5 → "1.234,50 €" */
+/** 1234.5 → "€1,234.50" */
 export function dinero(valor: number | null, moneda = "EUR"): string {
   if (valor == null) return "—";
-  return new Intl.NumberFormat("es-ES", { style: "currency", currency: moneda || "EUR" }).format(valor);
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency: moneda || "EUR" }).format(valor);
 }
 
 export function fecha(iso: string, conHora = false): string {
-  return new Date(iso).toLocaleString("es-ES", {
+  return new Date(iso).toLocaleString("en-GB", {
     day: "2-digit", month: "2-digit", year: "numeric",
     ...(conHora ? { hour: "2-digit", minute: "2-digit" } : {}),
     timeZone: "Europe/Madrid",
