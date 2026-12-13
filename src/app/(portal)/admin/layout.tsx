@@ -19,6 +19,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
         <Link href="/admin/drive" className="inline-flex min-h-9 items-center rounded-full border border-[#c5ced8] bg-white px-3.5 text-[13px] text-tinta no-underline">Google Drive</Link>
         <Link href="/admin/pedidos" className="inline-flex min-h-9 items-center rounded-full border border-[#c5ced8] bg-white px-3.5 text-[13px] text-tinta no-underline">Pedidos</Link>
         <Link href="/admin/listas" className="inline-flex min-h-9 items-center rounded-full border border-[#c5ced8] bg-white px-3.5 text-[13px] text-tinta no-underline">Listas de precios</Link>
+        <Link href="/admin/erp" className="inline-flex min-h-9 items-center rounded-full border border-[#c5ced8] bg-white px-3.5 text-[13px] text-tinta no-underline">ERP (facturas)</Link>
       </nav>
       {ctx.modo === "demo" && (
         <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">En modo demo puedes ver estas pantallas, pero no se guarda nada.</p>
