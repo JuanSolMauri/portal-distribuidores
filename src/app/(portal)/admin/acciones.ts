@@ -45,14 +45,24 @@ export async function borrarMaterial(form: FormData) {
 // Clientes
 // ---------------------------------------------------------------------------
 
+/** Deja al cliente exactamente con estas marcas. Las que ya tenía conservan su lista de precios. */
 async function guardarMarcas(supabase: Awaited<ReturnType<typeof crearClienteServidor>>, distribuidorId: string, marcaIds: string[]) {
-  const { error: e1 } = await supabase.from("distribuidor_marca").delete().eq("distribuidor_id", distribuidorId);
-  if (e1) return e1.message;
-  if (marcaIds.length === 0) return null;
-  const { error: e2 } = await supabase
-    .from("distribuidor_marca")
-    .insert(marcaIds.map((marca_id) => ({ distribuidor_id: distribuidorId, marca_id })));
-  return e2?.message ?? null;
+  const { data: actuales, error: e0 } = await supabase.from("distribuidor_marca").select("marca_id").eq("distribuidor_id", distribuidorId);
+  if (e0) return e0.message;
+  const tenia = new Set((actuales ?? []).map((x) => x.marca_id as string));
+  const quitar = [...tenia].filter((m) => !marcaIds.includes(m));
+  const anadir = marcaIds.filter((m) => !tenia.has(m));
+  if (quitar.length) {
+    const { error } = await supabase.from("distribuidor_marca").delete().eq("distribuidor_id", distribuidorId).in("marca_id", quitar);
+    if (error) return error.message;
+  }
+  if (anadir.length) {
+    const { error } = await supabase
+      .from("distribuidor_marca")
+      .insert(anadir.map((marca_id) => ({ distribuidor_id: distribuidorId, marca_id })));
+    if (error) return error.message;
+  }
+  return null;
 }
 
 export async function crearCliente(form: FormData) {
@@ -132,6 +142,8 @@ export async function borrarCliente(form: FormData) {
 
   const { count } = await supabase.from("perfiles").select("id", { count: "exact", head: true }).eq("distribuidor_id", id);
   if (count) volver(ruta, "error", `${cliente.nombre} todavía tiene ${count} persona(s) con acceso. Quítales el acceso primero.`);
+  const { count: pedidos } = await supabase.from("pedidos").select("id", { count: "exact", head: true }).eq("distribuidor_id", id);
+  if (pedidos) volver(ruta, "error", `${cliente.nombre} tiene ${pedidos} pedido(s) guardados. Desmarca «Activo» en lugar de borrarlo.`);
 
   const { data: archivos } = await supabase.from("materiales").select("ruta_archivo").eq("distribuidor_id", id);
   if (archivos?.length) {
