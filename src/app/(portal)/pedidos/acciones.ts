@@ -18,14 +18,14 @@ export interface DatosPedido {
 
 /** Envía el pedido. Los precios los pone la base de datos con la lista del distribuidor. */
 export async function enviarPedido(datos: DatosPedido): Promise<{ error: string }> {
-  if (modoDemo) return { error: "En modo demo no se guardan pedidos. Con Supabase conectado, el pedido quedaría enviado." };
+  if (modoDemo) return { error: "Demo mode does not save orders. With Supabase connected, the order would be sent." };
   const ctx = await obtenerContexto();
   if (!ctx) redirect("/login");
 
   const lineas = (datos.lineas ?? [])
     .map((l) => ({ producto: String(l.producto), unidades: Math.floor(Number(l.unidades)) }))
     .filter((l) => l.unidades > 0);
-  if (!lineas.length) return { error: "Indica las unidades de al menos un producto." };
+  if (!lineas.length) return { error: "Enter the units for at least one product." };
 
   const supabase = await crearClienteServidor();
   const { data: id, error } = await supabase.rpc("crear_pedido", {
@@ -34,11 +34,11 @@ export async function enviarPedido(datos: DatosPedido): Promise<{ error: string 
     p_lineas: lineas,
     p_observaciones: String(datos.observaciones ?? "").slice(0, 1000),
   });
-  if (error || !id) return { error: error?.message ?? "No se pudo enviar el pedido." };
+  if (error || !id) return { error: error?.message ?? "The order could not be sent." };
 
-  revalidatePath("/pedidos");
+  revalidatePath("/pedidos/pendientes");
   revalidatePath("/admin/pedidos");
-  redirect(`/pedidos/${id}?ok=${encodeURIComponent("Pedido enviado. Lo verás en «Mis pedidos».")}`);
+  redirect(`/pedidos/${id}?ok=${encodeURIComponent("Order sent. You will find it under Orders Pending.")}`);
 }
 
 /** Cambia el estado de un pedido (administración y comercial). */
@@ -47,10 +47,10 @@ export async function cambiarEstado(form: FormData) {
   const estado = String(form.get("estado") ?? "") as EstadoPedido;
   const ruta = `/pedidos/${id}`;
   const volver = (tipo: "ok" | "error", texto: string): never => redirect(`${ruta}?${new URLSearchParams({ [tipo]: texto })}`);
-  if (modoDemo) volver("error", "En modo demo no se guardan cambios.");
+  if (modoDemo) volver("error", "Demo mode does not save changes.");
   const ctx = await obtenerContexto();
   if (!ctx || !esInterno(ctx.usuario.rol)) redirect("/pedidos");
-  if (!ESTADOS.includes(estado)) volver("error", "Estado no válido.");
+  if (!ESTADOS.includes(estado)) volver("error", "Invalid status.");
 
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
@@ -58,10 +58,10 @@ export async function cambiarEstado(form: FormData) {
     .update({ estado, actualizado_en: new Date().toISOString() })
     .eq("id", id)
     .select("id");
-  if (error) volver("error", `No se pudo cambiar el estado: ${error.message}`);
-  if (!data?.length) volver("error", "Solo administración o comercial pueden cambiar el estado.");
+  if (error) volver("error", `The status could not be changed: ${error.message}`);
+  if (!data?.length) volver("error", "Only admin or sales can change the status.");
 
-  revalidatePath("/pedidos");
+  revalidatePath("/pedidos/pendientes");
   revalidatePath("/admin/pedidos");
-  volver("ok", "Estado actualizado.");
+  volver("ok", "Status updated.");
 }

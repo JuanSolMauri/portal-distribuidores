@@ -12,9 +12,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if ("url" in resultado) return NextResponse.redirect(resultado.url);
   if (resultado.error === "demo") {
     const volver = request.nextUrl.searchParams.get("volver");
-    const ruta = volver === "/mis-documentos" ? volver : "/marketing";
+    const ruta = volver === "/mis-documentos" || volver === "/facturas" ? volver : "/marketing";
     return NextResponse.redirect(new URL(`${ruta}?aviso=demo`, request.url));
   }
-  if (resultado.error === "no-encontrado") return new NextResponse("No encontrado", { status: 404 });
-  return new NextResponse("No se pudo generar la descarga", { status: 500 });
+  if (resultado.error === "no-encontrado") return new NextResponse("Not found", { status: 404 });
+  return new NextResponse("The download could not be created", { status: 500 });
 }

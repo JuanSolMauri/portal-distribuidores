@@ -13,17 +13,18 @@ export const marcas: Marca[] = [
 ];
 
 export const categorias: Categoria[] = [
-  { slug: "presentacion", nombre: "Presentación", ambito: "comun", orden: 1 },
-  { slug: "fotos-del-producto", nombre: "Fotos del producto", ambito: "comun", orden: 2 },
-  { slug: "logotipos", nombre: "Logotipos", ambito: "comun", orden: 3 },
-  { slug: "videos-de-presentacion", nombre: "Vídeos de presentación", ambito: "comun", orden: 4 },
-  { slug: "material-plv", nombre: "Material PLV", ambito: "comun", orden: 5 },
-  { slug: "lista-de-precios", nombre: "Lista de precios", ambito: "cliente", orden: 10 },
-  { slug: "contrato", nombre: "Contrato", ambito: "cliente", orden: 11 },
+  { slug: "presentacion", nombre: "Presentation", ambito: "comun", orden: 1 },
+  { slug: "fotos-del-producto", nombre: "Product Photos", ambito: "comun", orden: 2 },
+  { slug: "logotipos", nombre: "Logos", ambito: "comun", orden: 3 },
+  { slug: "videos-de-presentacion", nombre: "Presentation Videos", ambito: "comun", orden: 4 },
+  { slug: "material-plv", nombre: "POS Material", ambito: "comun", orden: 5 },
+  { slug: "lista-de-precios", nombre: "Price List", ambito: "cliente", orden: 10 },
+  { slug: "contrato", nombre: "Contract", ambito: "cliente", orden: 11 },
   { slug: "business-plan", nombre: "Business Plan", ambito: "cliente", orden: 12 },
   { slug: "forecast", nombre: "Forecast", ambito: "cliente", orden: 13 },
-  { slug: "documentos", nombre: "Documentos", ambito: "cliente", orden: 14 },
+  { slug: "documentos", nombre: "Documents", ambito: "cliente", orden: 14 },
   { slug: "order-form", nombre: "Order Form", ambito: "cliente", orden: 15 },
+  { slug: "facturas", nombre: "Invoices", ambito: "cliente", orden: 16 },
 ];
 
 const titulo = (archivo: string) => archivo.replace(/\.[a-z]+$/i, "");
@@ -66,6 +67,7 @@ export const materiales: Material[] = [
   cliente("d1", "lista-de-precios", "Export Price List EU 2026_ST 26-11-16.xlsx", 5262982, XLSX, "2026-11-16"),
   cliente("d1", "lista-de-precios", "Order Form EU_ST.xlsx", 5204783, XLSX, "2026-09-04"),
   cliente("d2", "lista-de-precios", "Export Price List RU 2026_ST.xlsx", 5197364, XLSX, "2026-07-24"),
+  cliente("d1", "facturas", "Invoice 2026-0142.pdf", 184320, "application/pdf", "2026-12-02"),
 ];
 
 interface UsuarioDemo {

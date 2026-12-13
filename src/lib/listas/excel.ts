@@ -20,9 +20,14 @@ function valorCelda(v: ExcelJS.CellValue): Celda {
 
 /** Lee todas las hojas de un .xlsx y devuelve lo que se ha reconocido en cada una. */
 export async function leerListaExcel(datos: ArrayBuffer): Promise<HojaLeida[]> {
+  return (await leerFilasExcel(datos)).map((h) => interpretarHoja(h.hoja, h.filas));
+}
+
+/** Filas de cada hoja visible de un .xlsx, con los valores tal como se ven. */
+export async function leerFilasExcel(datos: ArrayBuffer): Promise<{ hoja: string; filas: Celda[][] }[]> {
   const libro = new ExcelJS.Workbook();
   await libro.xlsx.load(datos);
-  const hojas: HojaLeida[] = [];
+  const hojas: { hoja: string; filas: Celda[][] }[] = [];
   libro.eachSheet((hoja) => {
     if (hoja.state && hoja.state !== "visible") return;
     const filas: Celda[][] = [];
@@ -35,7 +40,7 @@ export async function leerListaExcel(datos: ArrayBuffer): Promise<HojaLeida[]> {
       }
       filas.push(celdas);
     });
-    hojas.push(interpretarHoja(hoja.name, filas));
+    hojas.push({ hoja: hoja.name, filas });
   });
   return hojas;
 }

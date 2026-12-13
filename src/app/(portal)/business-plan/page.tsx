@@ -4,11 +4,11 @@ export default function BusinessPlan() {
   return (
     <EnConstruccion
       titulo="Business Plan"
-      descripcion="Formulario anual por marca que el distribuidor rellena y envía para revisión."
+      descripcion="Yearly form per brand that you fill in and send for review."
       puntos={[
-        "Objetivos de venta por trimestre, en unidades y euros",
-        "Canales, clientes clave y acciones de marketing con presupuesto",
-        "Guardar borrador, enviar y recibir comentarios o aprobación",
+        "Sales targets per quarter, in units and euros",
+        "Channels, key accounts and marketing actions with budget",
+        "Save a draft, send it and receive comments or approval",
       ]}
     />
   );

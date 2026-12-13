@@ -16,11 +16,11 @@ export default async function MisDocumentos({ searchParams }: { searchParams: Pa
       ctx={ctx}
       ambito="cliente"
       ruta="/mis-documentos"
-      titulo={interno ? "Documentos de clientes" : "Mis documentos"}
+      titulo={interno ? "Client documents" : "My Documents"}
       descripcion={
         interno
-          ? "Todo lo que hay en las carpetas de cada cliente."
-          : `Documentos solo para ${ctx.distribuidor?.nombre ?? "tu empresa"}: lista de precios, contrato, Business Plan, Forecast y Order Form de cada marca.`
+          ? "Everything in each client's folders."
+          : `Documents only for ${ctx.distribuidor?.nombre ?? "your company"}: price list, contract, Business Plan, Forecast and Order Form for each brand.`
       }
       marca={marca}
       categoria={categoria}

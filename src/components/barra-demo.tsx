@@ -13,10 +13,10 @@ export function BarraDemo({ actual, opciones }: Props) {
   const ruta = usePathname();
   return (
     <form action={cambiarUsuarioDemo} className="flex flex-wrap items-center gap-2 bg-amber-50 px-6 py-2 text-[13px] text-amber-900">
-      <strong>Modo demo</strong>
-      <span>· datos de ejemplo. Ver el portal como:</span>
+      <strong>Demo mode</strong>
+      <span>· sample data. View the portal as:</span>
       <input type="hidden" name="volver" value={ruta} />
-      <label className="sr-only" htmlFor="usuario-demo">Usuario de ejemplo</label>
+      <label className="sr-only" htmlFor="usuario-demo">Sample user</label>
       <select
         id="usuario-demo"
         name="usuario"
@@ -28,7 +28,7 @@ export function BarraDemo({ actual, opciones }: Props) {
           <option key={o.clave} value={o.clave}>{o.nombre}</option>
         ))}
       </select>
-      <noscript><button className="h-8 rounded-md border border-amber-300 bg-white px-2">Cambiar</button></noscript>
+      <noscript><button className="h-8 rounded-md border border-amber-300 bg-white px-2">Change</button></noscript>
     </form>
   );
 }

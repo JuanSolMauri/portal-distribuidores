@@ -15,7 +15,7 @@ export default async function Marketing({ searchParams }: { searchParams: Params
       ambito="comun"
       ruta="/marketing"
       titulo="Marketing"
-      descripcion="Material de las marcas que llevas: presentaciones, fotos, logotipos, vídeos y PLV."
+      descripcion="Material for your brands: presentations, photos, logos, videos and POS material."
       marca={marca}
       categoria={categoria}
       aviso={aviso}

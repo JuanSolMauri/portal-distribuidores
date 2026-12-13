@@ -15,6 +15,10 @@ interface Props {
   aviso?: string;
   /** Mostrar el filtro de marca (en la carpeta de cliente casi nunca hace falta). */
   filtroMarca: boolean;
+  /** Página de una sola categoría (Invoices): sin filtro de tipo. */
+  soloCategoria?: boolean;
+  /** Dentro de otra página (Invoices), el título va como subtítulo. */
+  subseccion?: boolean;
 }
 
 const chip = (activo: boolean) =>
@@ -23,11 +27,11 @@ const chip = (activo: boolean) =>
   }`;
 
 /** Lista de materiales con filtros por marca y categoría y botón de descarga. */
-export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca, categoria, aviso, filtroMarca }: Props) {
+export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca, categoria, aviso, filtroMarca, soloCategoria = false, subseccion = false }: Props) {
   const enlace = (m?: string, c?: string) => {
     const q = new URLSearchParams();
     if (m) q.set("marca", m);
-    if (c) q.set("categoria", c);
+    if (c && !soloCategoria) q.set("categoria", c);
     const s = q.toString();
     return s ? `${ruta}?${s}` : ruta;
   };
@@ -41,21 +45,21 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{titulo}</h1>
+        {subseccion ? <h2 className="text-lg font-semibold">{titulo}</h2> : <h1 className="text-2xl font-semibold">{titulo}</h1>}
         <p className="text-suave">{descripcion}</p>
       </div>
 
       {aviso === "demo" && (
         <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">
-          En modo demo no hay archivos reales. Con Supabase conectado, este botón descarga el archivo con un enlace que caduca en 5 minutos.
+          Demo mode has no real files. With Supabase connected, this button downloads the file through a link that expires in 5 minutes.
         </p>
       )}
 
       {filtroMarca && (
         <div className="flex flex-col gap-2">
-          <span className="text-xs text-suave">Marca</span>
+          <span className="text-xs text-suave">Brand</span>
           <div className="flex flex-wrap gap-2">
-            <Link href={enlace(undefined, categoria)} className={chip(!marca)}>Todas</Link>
+            <Link href={enlace(undefined, categoria)} className={chip(!marca)}>All</Link>
             {ctx.marcas.map((m) => (
               <Link key={m.id} href={enlace(m.slug, categoria)} className={chip(marca === m.slug)}>{m.nombre}</Link>
             ))}
@@ -63,10 +67,11 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
         </div>
       )}
 
+      {!soloCategoria && (
       <div className="flex flex-col gap-2">
-        <span className="text-xs text-suave">Tipo</span>
+        <span className="text-xs text-suave">Type</span>
         <div className="flex flex-wrap gap-2">
-          <Link href={enlace(marca)} className={chip(!categoria)}>Todo ({todos.length})</Link>
+          <Link href={enlace(marca)} className={chip(!categoria)}>All ({todos.length})</Link>
           {categorias.map((c) => (
             <Link key={c.slug} href={enlace(marca, c.slug)} className={chip(categoria === c.slug)}>
               {c.nombre} ({cuenta(c.slug)})
@@ -74,10 +79,11 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
           ))}
         </div>
       </div>
+      )}
 
       {materiales.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[#c5ced8] bg-white p-8 text-center text-suave">
-          Todavía no hay nada{categoria ? ` en ${nombreCategoria.get(categoria) ?? "esta categoría"}` : ""}. Cuando lo publiquemos aparecerá aquí.
+          Nothing here yet{categoria ? ` in ${nombreCategoria.get(categoria) ?? "this category"}` : ""}. It will appear here once published.
         </div>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
@@ -92,7 +98,7 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
                   {[m.marcaId ? nombreMarca.get(m.marcaId) : null, nombreCategoria.get(m.categoria) ?? m.categoria].filter(Boolean).join(" · ")}
                 </span>
                 <span className="text-xs text-suave">
-                  {formatoTamano(m.tamanoBytes)} · {new Date(m.publicadoEn).toLocaleDateString("es-ES")}
+                  {formatoTamano(m.tamanoBytes)} · {new Date(m.publicadoEn).toLocaleDateString("en-GB")}
                 </span>
                 <div className="mt-3 flex gap-2">
                 {tipoVista(m.mime, m.rutaArchivo) && (
@@ -100,7 +106,7 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
                     href={`/ver/${encodeURIComponent(m.id)}?volver=${encodeURIComponent(ruta)}`}
                     className="flex min-h-10 flex-1 items-center justify-center rounded-lg border border-acento font-semibold no-underline"
                   >
-                    Ver
+                    View
                   </Link>
                 )}
                 <a
@@ -110,7 +116,7 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 3v12" /><path d="M7 10l5 5 5-5" /><path d="M4 20h16" />
                   </svg>
-                  Descargar
+                  Download
                 </a>
                 </div>
               </div>

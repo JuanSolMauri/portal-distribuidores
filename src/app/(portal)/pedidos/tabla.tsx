@@ -14,25 +14,25 @@ export function Estado({ estado }: { estado: EstadoPedido }) {
 }
 
 export function TablaPedidos({ pedidos, conDistribuidor }: { pedidos: Pedido[]; conDistribuidor: boolean }) {
-  if (!pedidos.length) return <p className="rounded-lg bg-white p-4 text-suave">Todavía no hay pedidos.</p>;
+  if (!pedidos.length) return <p className="rounded-lg bg-white p-4 text-suave">No orders yet.</p>;
   return (
     <div className="overflow-x-auto rounded-xl border border-borde bg-white">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="text-left text-xs text-suave">
           <tr>
-            <th scope="col" className="px-4 py-2.5 font-medium">Pedido</th>
-            <th scope="col" className="px-2 py-2.5 font-medium">Fecha</th>
-            {conDistribuidor && <th scope="col" className="px-2 py-2.5 font-medium">Distribuidor</th>}
-            <th scope="col" className="px-2 py-2.5 font-medium">Marca</th>
-            <th scope="col" className="px-2 py-2.5 text-right font-medium">Unidades</th>
+            <th scope="col" className="px-4 py-2.5 font-medium">Order</th>
+            <th scope="col" className="px-2 py-2.5 font-medium">Date</th>
+            {conDistribuidor && <th scope="col" className="px-2 py-2.5 font-medium">Distributor</th>}
+            <th scope="col" className="px-2 py-2.5 font-medium">Brand</th>
+            <th scope="col" className="px-2 py-2.5 text-right font-medium">Units</th>
             <th scope="col" className="px-2 py-2.5 text-right font-medium">Total</th>
-            <th scope="col" className="px-4 py-2.5 font-medium">Estado</th>
+            <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
           </tr>
         </thead>
         <tbody>
           {pedidos.map((p) => (
             <tr key={p.id} className="border-t border-borde">
-              <td className="px-4 py-2.5"><Link href={`/pedidos/${p.id}`} className="font-semibold">Nº {p.numero}</Link></td>
+              <td className="px-4 py-2.5"><Link href={`/pedidos/${p.id}`} className="font-semibold">No. {p.numero}</Link></td>
               <td className="px-2 py-2.5 tabular-nums">{fecha(p.creadoEn)}</td>
               {conDistribuidor && <td className="px-2 py-2.5">{p.distribuidor}</td>}
               <td className="px-2 py-2.5">{p.marca}</td>

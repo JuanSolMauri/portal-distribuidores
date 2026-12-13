@@ -23,19 +23,19 @@ export default async function DetallePedido({ params, searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href={interno ? "/admin/pedidos" : "/pedidos"} className="text-sm print:hidden">← {interno ? "Todos los pedidos" : "Pedidos"}</Link>
+      <Link href={interno ? "/admin/pedidos" : "/pedidos/pendientes"} className="text-sm print:hidden">← {interno ? "All orders" : "My orders"}</Link>
       <Mensaje ok={ok} error={error} />
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Pedido Nº {pedido.numero} · {pedido.marca}</h1>
+          <h1 className="text-2xl font-semibold">Order No. {pedido.numero} · {pedido.marca}</h1>
           <p className="text-suave">
-            {pedido.distribuidor} · {fecha(pedido.creadoEn, true)} · por {pedido.creadoPor || "—"} · lista {pedido.listaNombre}
+            {pedido.distribuidor} · {fecha(pedido.creadoEn, true)} · by {pedido.creadoPor || "—"} · price list {pedido.listaNombre}
           </p>
         </div>
         <div className="flex items-center gap-3 print:hidden">
           <Estado estado={pedido.estado} />
-          <a href={`/api/pedidos/${pedido.id}/excel`} className="inline-flex min-h-10 items-center rounded-lg border border-[#c5ced8] bg-white px-4 text-sm text-tinta no-underline">Descargar Excel</a>
+          <a href={`/api/pedidos/${pedido.id}/excel`} className="inline-flex min-h-10 items-center rounded-lg border border-[#c5ced8] bg-white px-4 text-sm text-tinta no-underline">Download Excel</a>
           <Imprimir />
         </div>
       </div>
@@ -44,13 +44,13 @@ export default async function DetallePedido({ params, searchParams }: Props) {
         <form action={cambiarEstado} className="flex flex-wrap items-end gap-3 rounded-xl border border-borde bg-white p-4 print:hidden">
           <input type="hidden" name="id" value={pedido.id} />
           <label className="flex flex-col gap-1 text-sm text-suave">
-            Estado del pedido
+            Order status
             <select name="estado" defaultValue={pedido.estado} className="h-10 rounded-lg border border-borde bg-white px-3 text-tinta">
               {ESTADOS.map((e) => <option key={e} value={e}>{NOMBRE_ESTADO[e]}</option>)}
             </select>
           </label>
-          <button className="h-10 rounded-lg bg-acento px-4 font-semibold text-white hover:bg-acento-oscuro">Guardar estado</button>
-          <span className="text-sm text-suave">El distribuidor ve el estado en su lista de pedidos.</span>
+          <button className="h-10 rounded-lg bg-acento px-4 font-semibold text-white hover:bg-acento-oscuro">Save status</button>
+          <span className="text-sm text-suave">The distributor sees the status in their orders.</span>
         </form>
       )}
 
@@ -59,9 +59,9 @@ export default async function DetallePedido({ params, searchParams }: Props) {
           <thead className="text-left text-xs text-suave">
             <tr>
               <th scope="col" className="px-4 py-2.5 font-medium">EAN / Ref.</th>
-              <th scope="col" className="px-2 py-2.5 font-medium">Descripción</th>
-              <th scope="col" className="px-2 py-2.5 text-right font-medium">Unidades</th>
-              <th scope="col" className="px-2 py-2.5 text-right font-medium">Precio</th>
+              <th scope="col" className="px-2 py-2.5 font-medium">Description</th>
+              <th scope="col" className="px-2 py-2.5 text-right font-medium">Units</th>
+              <th scope="col" className="px-2 py-2.5 text-right font-medium">Price</th>
               <th scope="col" className="px-4 py-2.5 text-right font-medium">Total</th>
             </tr>
           </thead>
@@ -84,7 +84,7 @@ export default async function DetallePedido({ params, searchParams }: Props) {
           </tbody>
           <tfoot>
             <tr className="border-t-2 border-borde font-semibold">
-              <td className="px-4 py-3" colSpan={2}>Total ({lineas.length} productos)</td>
+              <td className="px-4 py-3" colSpan={2}>Total ({lineas.length} products)</td>
               <td className="px-2 py-3 text-right tabular-nums">{pedido.unidades}</td>
               <td />
               <td className="px-4 py-3 text-right text-lg tabular-nums">{dinero(pedido.total, pedido.moneda)}</td>
@@ -92,10 +92,10 @@ export default async function DetallePedido({ params, searchParams }: Props) {
           </tfoot>
         </table>
       </div>
-      <p className="text-sm text-suave">Precios sin impuestos. Transporte y condiciones según el contrato de distribución.</p>
+      <p className="text-sm text-suave">Prices exclude taxes. Shipping and terms as per the distribution contract.</p>
       {pedido.observaciones && (
         <div className="rounded-xl border border-borde bg-white p-4">
-          <h2 className="text-sm font-semibold">Observaciones</h2>
+          <h2 className="text-sm font-semibold">Notes</h2>
           <p className="whitespace-pre-wrap">{pedido.observaciones}</p>
         </div>
       )}
