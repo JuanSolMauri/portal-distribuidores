@@ -7,6 +7,16 @@ type Supabase = Awaited<ReturnType<typeof crearClienteServidor>>;
 
 export const MAX_BYTES = 50 * 1024 * 1024;
 
+const PALABRAS_VACIAS = new Set(["de", "del", "la", "las", "el", "los", "y", "the", "of"]);
+
+/** Nombre de carpeta para comparar: sin tildes, mayúsculas ni palabras como «de» o «del». */
+export function clave(texto: string) {
+  return normalizar(texto)
+    .split(" ")
+    .filter((p) => p && !PALABRAS_VACIAS.has(p))
+    .join(" ");
+}
+
 /** Un archivo del Drive que hay que copiar al portal (nuevo o cambiado). */
 export interface Copia {
   accion: "nuevo" | "cambiado";
@@ -60,11 +70,17 @@ export async function calcularPlan(supabase: Supabase): Promise<Plan> {
   ]);
 
   const avisos: string[] = [];
+  // Nombres de carpeta tolerantes: «Fotos Producto» = «Fotos del producto», «Olevi Cosmetics» = «Olevi».
   const buscarCategoria = (nombre: string) =>
-    (categorias ?? []).find((c) => normalizar(c.nombre) === normalizar(nombre) || normalizar(c.slug) === normalizar(nombre));
+    (categorias ?? []).find((c) => clave(c.nombre) === clave(nombre) || clave(c.slug) === clave(nombre));
 
-  const buscarMarca = (nombre: string) =>
-    (marcas ?? []).find((x) => normalizar(x.nombre) === normalizar(nombre) || normalizar(x.slug) === normalizar(nombre));
+  const buscarMarca = (nombre: string) => {
+    const k = clave(nombre);
+    return (
+      (marcas ?? []).find((x) => clave(x.nombre) === k || clave(x.slug) === k) ??
+      (marcas ?? []).find((x) => k.startsWith(`${clave(x.nombre)} `))
+    );
+  };
 
   const raiz = await listarCarpeta(cfg.raiz);
   const carpeta = (nombre: string) => raiz.find((h) => h.mimeType === CARPETA && normalizar(h.name) === nombre);
