@@ -11,6 +11,9 @@ type Supabase = Awaited<ReturnType<typeof crearClienteServidor>>;
 export const CLAVE_CARPETA_ERP = "erp_carpeta";
 /** Clave en «configuracion» con la carpeta donde está TstockJoan.dbf (si no, la del ERP). */
 export const CLAVE_CARPETA_STOCK = "erp_carpeta_stock";
+/** Clave en «configuracion» con el nombre del archivo de stock (por defecto TstockJoan.dbf). */
+export const CLAVE_ARCHIVO_STOCK = "erp_archivo_stock";
+export const ARCHIVO_STOCK = "TstockJoan.dbf";
 
 /** Saca el id de carpeta de un enlace de Drive (…/folders/<id>) o lo devuelve tal cual. */
 export function idCarpeta(texto: string): string | null {
@@ -88,17 +91,22 @@ export interface ResultadoStock {
  * El EAN sale del tmatpr.dbf de la carpeta del ERP: solo se importan sus artículos.
  * Sustituye todo el stock anterior. Se guarda para cada marca: el EAN identifica el producto.
  */
-export async function importarStockErp(supabase: Supabase, carpetaErp: string, carpetaStock: string | null): Promise<ResultadoStock> {
+export async function importarStockErp(
+  supabase: Supabase,
+  carpetaErp: string,
+  carpetaStock: string | null,
+  nombre: string = ARCHIVO_STOCK,
+): Promise<ResultadoStock> {
   const delErp = await dbfs(carpetaErp);
   const delStock = carpetaStock && carpetaStock !== carpetaErp ? await dbfs(carpetaStock) : delErp;
-  const archivo = buscar(delStock, "tstockjoan.dbf");
-  if (!archivo) throw new Error("En la carpeta del stock no está TstockJoan.dbf.");
+  const archivo = buscar(delStock, nombre);
+  if (!archivo) throw new Error(`En la carpeta del stock no está ${nombre}.`);
   const tmatpr = buscar(delErp, "tmatpr.dbf");
   if (!tmatpr) throw new Error("En la carpeta del ERP no está tmatpr.dbf (hace falta para saber el EAN de cada código).");
   const [stock, productos] = await Promise.all([leer(archivo), leer(tmatpr)]);
 
   const { porEan, sinEan } = prepararStock(stock, productos);
-  if (!porEan.size) throw new Error("Ningún artículo de TstockJoan.dbf está en tmatpr.dbf con EAN.");
+  if (!porEan.size) throw new Error(`Ningún artículo de ${nombre} está en tmatpr.dbf con EAN.`);
 
   const { data: marcas, error: errorMarcas } = await supabase.from("marcas").select("id");
   if (errorMarcas) throw new Error(errorMarcas.message);

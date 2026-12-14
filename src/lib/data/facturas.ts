@@ -116,6 +116,7 @@ export async function obtenerFactura(ctx: Contexto, id: string): Promise<{ factu
 export interface EstadoErp {
   carpeta: string | null;
   carpetaStock: string | null;
+  archivoStock: string | null;
   facturas: number;
   importadoEn: string | null;
   stockProductos: number;
@@ -125,10 +126,10 @@ export interface EstadoErp {
 
 export async function estadoErp(): Promise<EstadoErp> {
   if (modoDemo)
-    return { carpeta: null, carpetaStock: null, facturas: DEMO.length, importadoEn: null, stockProductos: 0, stockEn: null, stockArchivo: null };
+    return { carpeta: null, carpetaStock: null, archivoStock: null, facturas: DEMO.length, importadoEn: null, stockProductos: 0, stockEn: null, stockArchivo: null };
   const supabase = await crearClienteServidor();
   const [{ data: cfg }, { count }, { data: ultima }, { data: stock }, { data: marca }] = await Promise.all([
-    supabase.from("configuracion").select("clave, valor").in("clave", ["erp_carpeta", "erp_carpeta_stock"]),
+    supabase.from("configuracion").select("clave, valor").in("clave", ["erp_carpeta", "erp_carpeta_stock", "erp_archivo_stock"]),
     supabase.from("facturas").select("id", { count: "exact", head: true }),
     supabase.from("facturas").select("importado_en").order("importado_en", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("stock_productos").select("actualizado_en, archivo, marca_id").order("actualizado_en", { ascending: false }).limit(1).maybeSingle(),
@@ -142,6 +143,7 @@ export async function estadoErp(): Promise<EstadoErp> {
   return {
     carpeta: cfg?.find((c) => c.clave === "erp_carpeta")?.valor ?? null,
     carpetaStock: cfg?.find((c) => c.clave === "erp_carpeta_stock")?.valor ?? null,
+    archivoStock: cfg?.find((c) => c.clave === "erp_archivo_stock")?.valor ?? null,
     facturas: count ?? 0,
     importadoEn: ultima?.importado_en ?? null,
     stockProductos: productos ?? 0,

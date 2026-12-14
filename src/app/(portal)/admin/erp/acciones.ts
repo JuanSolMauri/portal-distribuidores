@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { modoDemo } from "@/lib/config";
 import { obtenerContexto } from "@/lib/data";
 import { configuracionDrive } from "@/lib/drive";
-import { CLAVE_CARPETA_ERP, CLAVE_CARPETA_STOCK, idCarpeta, importarFacturas, importarStockErp } from "@/lib/erp/importar";
+import { ARCHIVO_STOCK, CLAVE_ARCHIVO_STOCK, CLAVE_CARPETA_ERP, CLAVE_CARPETA_STOCK, idCarpeta, importarFacturas, importarStockErp } from "@/lib/erp/importar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 const RUTA = "/admin/erp";
@@ -54,23 +54,23 @@ export async function importarErp() {
   volver("ok", texto);
 }
 
-/** Guarda la carpeta donde está TstockJoan.dbf (vacío: la misma que la del ERP). */
+/** Guarda la carpeta (vacío: la del ERP) y el nombre del archivo de stock (vacío: TstockJoan.dbf). */
 export async function guardarCarpetaStock(form: FormData) {
   if (modoDemo) volver("error", "En modo demo no se guardan cambios.");
   const supabase = await exigirGestor();
   const texto = String(form.get("carpeta") ?? "").trim();
-  if (!texto) {
-    const { error } = await supabase.from("configuracion").delete().eq("clave", CLAVE_CARPETA_STOCK);
+  const nombre = String(form.get("archivo") ?? "").trim();
+  if (nombre && !/^[\w .-]+\.dbf$/i.test(nombre)) volver("error", "El archivo tiene que ser un .dbf (por ejemplo TstockOlevi.dbf).");
+  const id = texto ? idCarpeta(texto) : null;
+  if (texto && !id) volver("error", "Pega el enlace de la carpeta del Drive donde está el archivo de stock.");
+  const ahora = new Date().toISOString();
+  for (const [clave, valor] of [[CLAVE_CARPETA_STOCK, id], [CLAVE_ARCHIVO_STOCK, nombre && nombre.toLowerCase() !== ARCHIVO_STOCK.toLowerCase() ? nombre : null]] as const) {
+    const { error } = valor
+      ? await supabase.from("configuracion").upsert({ clave, valor, actualizado_en: ahora })
+      : await supabase.from("configuracion").delete().eq("clave", clave);
     if (error) volver("error", `No se pudo guardar: ${error.message}`);
-    volver("ok", "El stock se buscará en la carpeta del ERP.");
   }
-  const id = idCarpeta(texto);
-  if (!id) volver("error", "Pega el enlace de la carpeta del Drive donde está TstockJoan.dbf.");
-  const { error } = await supabase
-    .from("configuracion")
-    .upsert({ clave: CLAVE_CARPETA_STOCK, valor: id, actualizado_en: new Date().toISOString() });
-  if (error) volver("error", `No se pudo guardar: ${error.message}`);
-  volver("ok", "Carpeta del stock guardada. Ahora pulsa «Importar stock».");
+  volver("ok", "Guardado. Ahora pulsa «Importar stock».");
 }
 
 /** Copia el stock del ERP (TstockJoan.dbf) al portal. Solo lo ve el equipo interno. */
@@ -79,14 +79,15 @@ export async function importarStock() {
   const supabase = await exigirGestor();
   const cfg = configuracionDrive();
   if (!cfg.ok) volver("error", `Falta configurar en Vercel: ${cfg.falta.join(", ")}.`);
-  const { data } = await supabase.from("configuracion").select("clave, valor").in("clave", [CLAVE_CARPETA_ERP, CLAVE_CARPETA_STOCK]);
+  const { data } = await supabase.from("configuracion").select("clave, valor").in("clave", [CLAVE_CARPETA_ERP, CLAVE_CARPETA_STOCK, CLAVE_ARCHIVO_STOCK]);
   const erp = data?.find((d) => d.clave === CLAVE_CARPETA_ERP)?.valor;
   const stock = data?.find((d) => d.clave === CLAVE_CARPETA_STOCK)?.valor ?? null;
+  const archivo = data?.find((d) => d.clave === CLAVE_ARCHIVO_STOCK)?.valor ?? ARCHIVO_STOCK;
   if (!erp) volver("error", "Primero guarda la carpeta del ERP.");
 
   let texto: string;
   try {
-    const r = await importarStockErp(supabase, erp, stock);
+    const r = await importarStockErp(supabase, erp, stock, archivo);
     texto = `Stock importado de ${r.archivo}: ${r.productos} productos (${r.unidades.toLocaleString("es-ES")} unidades).`;
     if (r.sinEan) texto += ` ${r.sinEan} artículos con stock no tienen EAN y no se pueden mostrar.`;
   } catch (e) {
