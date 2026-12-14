@@ -78,10 +78,9 @@ export default async function Pedidos({ searchParams }: { searchParams: Params }
       )}
 
       {elegida && (
-        <div className="flex flex-col gap-6 lg:flex-row">
-          <aside className="lg:w-56 lg:shrink-0 lg:border-r lg:border-borde lg:pr-5">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-suave">Brands</p>
-            <nav aria-label="Brands" className="flex gap-1 overflow-x-auto lg:flex-col">
+        <div className="flex flex-col gap-4">
+          {catalogo.length > 1 && (
+            <nav aria-label="Brands" className="flex gap-1 overflow-x-auto border-b border-borde">
               {catalogo.map((c) => {
                 const activa = c.marca.id === elegida.marca.id;
                 return (
@@ -89,23 +88,25 @@ export default async function Pedidos({ searchParams }: { searchParams: Params }
                     key={c.marca.id}
                     href={enlace({ distribuidor: deCliente, marca: c.marca.slug, vista: fotos === "fotos" ? "fotos" : undefined })}
                     aria-current={activa ? "page" : undefined}
-                    className={`flex min-h-11 shrink-0 items-center justify-between gap-4 rounded-r-lg border-l-[3px] px-3 uppercase no-underline ${
-                      activa ? "border-[#b8894a] bg-[#e9edf1] font-semibold text-marino" : "border-transparent text-suave hover:bg-white"
+                    className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-4 uppercase no-underline ${
+                      activa ? "border-[#b8894a] font-semibold text-marino" : "border-transparent text-suave hover:text-tinta"
                     }`}
                   >
                     <span>{c.marca.nombre}</span>
-                    <span className="tabular-nums">{c.productos.length}</span>
+                    <span className="text-xs tabular-nums text-suave">{c.productos.length}</span>
                   </Link>
                 );
               })}
             </nav>
-          </aside>
+          )}
 
           <div className="flex min-w-0 flex-1 flex-col gap-4">
-            <div className="flex flex-col gap-0.5">
-              <h2 className="text-2xl font-semibold uppercase text-marino">{elegida.marca.nombre}</h2>
-              <span className="text-sm text-suave">{elegida.productos.length} references</span>
-            </div>
+            {catalogo.length === 1 && (
+              <div className="flex flex-col gap-0.5">
+                <h2 className="text-2xl font-semibold uppercase text-marino">{elegida.marca.nombre}</h2>
+                <span className="text-sm text-suave">{elegida.productos.length} references</span>
+              </div>
+            )}
 
             <nav aria-label="View" className="inline-flex self-start rounded-xl bg-[#e3e8ee] p-1">
               {[
