@@ -57,12 +57,13 @@ export default async function LayoutPortal({ children }: { children: React.React
         ))}
       </div>
 
-      <div className="mx-auto flex max-w-[1360px] flex-col gap-6 p-4 md:flex-row md:p-6">
-        <aside className="md:w-56 md:shrink-0">
+      <div className="sticky top-0 z-20 border-b border-borde bg-white/95 backdrop-blur">
+        <div className="mx-auto max-w-[1360px] px-4 md:px-6">
           <Navegacion interno={esInterno(ctx.usuario.rol)} />
-        </aside>
-        <main className="min-w-0 flex-1">{children}</main>
+        </div>
       </div>
+
+      <main className="mx-auto min-w-0 max-w-[1360px] p-4 md:p-6">{children}</main>
     </div>
   );
 }

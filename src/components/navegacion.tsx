@@ -20,7 +20,7 @@ export function Navegacion({ interno }: { interno: boolean }) {
   const ruta = usePathname();
   const pestanas = interno ? [...PESTANAS, { href: "/admin", nombre: "Administración" }] : PESTANAS;
   return (
-    <nav aria-label="Sections" className="flex gap-1 overflow-x-auto md:flex-col">
+    <nav aria-label="Sections" className="flex gap-1 overflow-x-auto py-1.5 [scrollbar-width:thin]">
       {pestanas.map((p) => {
         // La pestaña más concreta gana: /pedidos/pendientes no marca también «Order Form».
         const coincide = (h: string) => ruta === h || ruta.startsWith(`${h}/`);
@@ -30,8 +30,8 @@ export function Navegacion({ interno }: { interno: boolean }) {
             key={p.href}
             href={p.href}
             aria-current={activa ? "page" : undefined}
-            className={`flex min-h-11 shrink-0 items-center rounded-lg px-3.5 no-underline ${
-              activa ? "bg-acento-claro font-semibold text-acento-oscuro" : "text-[#33414f] hover:bg-white"
+            className={`flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-[15px] no-underline ${
+              activa ? "bg-acento-claro font-semibold text-acento-oscuro" : "text-[#33414f] hover:bg-[#eef2f5]"
             }`}
           >
             {p.nombre}
