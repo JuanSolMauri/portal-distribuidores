@@ -74,7 +74,6 @@ export default async function Facturas({ searchParams }: { searchParams: Params 
         soloCategoria
         subseccion
         aviso={aviso}
-        filtroMarca={ctx.marcas.length > 1}
       />
     </div>
   );
