@@ -134,7 +134,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Params }
                   {imagenes.fotos.map((f) => (
                     <li key={f.id} className="flex flex-col overflow-hidden rounded-xl border border-borde bg-white">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={f.url} alt={f.titulo} loading="lazy" className="aspect-square w-full bg-white object-contain p-2" />
+                      <img src={f.miniatura} alt={f.titulo} loading="lazy" className="aspect-square w-full bg-white object-contain p-2" />
                       <div className="flex items-center justify-between gap-2 border-t border-borde px-3 py-2">
                         <span className="min-w-0 truncate text-xs" title={f.titulo}>{f.titulo}</span>
                         <a href={`/api/descargar/${encodeURIComponent(f.id)}?volver=/marketing`} className="shrink-0 text-xs font-semibold">Download</a>

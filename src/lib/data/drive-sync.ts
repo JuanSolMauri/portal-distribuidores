@@ -1,6 +1,7 @@
 import "server-only";
 import { CARPETA, EXPORTAR, configuracionDrive, descargar, listarArchivos, listarCarpeta, type ArchivoDrive } from "@/lib/drive";
-import { nombreSeguro, normalizar } from "@/lib/formato";
+import { nombreSeguro, normalizar, tipoVista } from "@/lib/formato";
+import { crearMiniatura, guardarMiniatura, rutaMiniatura } from "@/lib/miniaturas";
 import type { crearClienteServidor } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof crearClienteServidor>>;
@@ -257,7 +258,19 @@ export async function copiar(supabase: Supabase, c: Copia): Promise<void> {
     if (!anterior) await supabase.from("materiales").delete().eq("drive_id", c.driveId);
     throw new Error(errorArchivo.message);
   }
-  if (anterior && anterior.ruta_archivo !== ruta) await supabase.storage.from("marketing").remove([anterior.ruta_archivo]);
+  if (anterior && anterior.ruta_archivo !== ruta) {
+    await supabase.storage.from("marketing").remove([anterior.ruta_archivo, rutaMiniatura(anterior.ruta_archivo)]);
+  }
+
+  // Miniatura para Marketing y el Order Form (si falla, se crea luego al abrir Marketing).
+  if (tipoVista(mime, ruta) === "imagen") {
+    try {
+      const { data: fila } = await supabase.from("materiales").select("id").eq("drive_id", c.driveId).maybeSingle();
+      if (fila) await guardarMiniatura(supabase, fila.id, ruta, await crearMiniatura(datos));
+    } catch (e) {
+      console.error("[drive] miniatura", ruta, e);
+    }
+  }
 
   await supabase.from("materiales").update({ drive_modificado: c.modificado }).eq("drive_id", c.driveId);
 }
@@ -271,7 +284,7 @@ export async function quitar(supabase: Supabase, materialId: string): Promise<vo
     .not("drive_id", "is", null)
     .maybeSingle();
   if (!m) throw new Error("No encontrado.");
-  const { error: e1 } = await supabase.storage.from("marketing").remove([m.ruta_archivo]);
+  const { error: e1 } = await supabase.storage.from("marketing").remove([m.ruta_archivo, rutaMiniatura(m.ruta_archivo)]);
   if (e1) throw new Error(e1.message);
   const { error: e2 } = await supabase.from("materiales").delete().eq("id", materialId);
   if (e2) throw new Error(e2.message);

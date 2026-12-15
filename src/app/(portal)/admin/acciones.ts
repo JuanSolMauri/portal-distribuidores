@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { modoDemo } from "@/lib/config";
 import { obtenerContexto } from "@/lib/data";
+import { rutaMiniatura } from "@/lib/miniaturas";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { esInterno, type Rol } from "@/lib/types";
 
@@ -32,7 +33,7 @@ export async function borrarMaterial(form: FormData) {
   const { data: m } = await supabase.from("materiales").select("id, ruta_archivo, titulo").eq("id", id).maybeSingle();
   if (!m) volver(ruta, "error", "Ese archivo ya no existe.");
 
-  const { error: errorArchivo } = await supabase.storage.from("marketing").remove([m.ruta_archivo]);
+  const { error: errorArchivo } = await supabase.storage.from("marketing").remove([m.ruta_archivo, rutaMiniatura(m.ruta_archivo)]);
   if (errorArchivo) volver(ruta, "error", `No se pudo borrar el archivo: ${errorArchivo.message}`);
   const { error } = await supabase.from("materiales").delete().eq("id", id);
   if (error) volver(ruta, "error", `No se pudo borrar: ${error.message}`);

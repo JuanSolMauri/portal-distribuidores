@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listarCategorias, listarMateriales } from "@/lib/data";
 import { formatoTamano, tipoArchivo, tipoVista } from "@/lib/formato";
+import { Miniatura } from "@/components/miniatura";
 import type { Ambito, Contexto } from "@/lib/types";
 
 interface Props {
@@ -89,9 +90,23 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
           {materiales.map((m) => (
             <li key={m.id} className="flex flex-col overflow-hidden rounded-xl border border-borde bg-white">
-              <div className="flex h-24 items-center justify-center bg-[#e3eaf0] text-xs font-semibold tracking-wide text-suave">
-                {tipoArchivo(m.mime, m.rutaArchivo)}
-              </div>
+              {ctx.modo !== "demo" && tipoVista(m.mime, m.rutaArchivo) === "imagen" ? (
+                <Link
+                  href={`/ver/${encodeURIComponent(m.id)}?volver=${encodeURIComponent(ruta)}`}
+                  aria-label={`View ${m.titulo}`}
+                  className="flex h-40 items-center justify-center border-b border-borde bg-white p-2 text-xs font-semibold tracking-wide text-suave no-underline"
+                >
+                  <Miniatura
+                    src={`/api/miniatura/${encodeURIComponent(m.id)}?v=${encodeURIComponent(m.publicadoEn)}`}
+                    alt={m.titulo}
+                    texto={tipoArchivo(m.mime, m.rutaArchivo)}
+                  />
+                </Link>
+              ) : (
+                <div className="flex h-24 items-center justify-center bg-[#e3eaf0] text-xs font-semibold tracking-wide text-suave">
+                  {tipoArchivo(m.mime, m.rutaArchivo)}
+                </div>
+              )}
               <div className="flex flex-1 flex-col gap-1 p-3.5">
                 <span className="font-semibold break-words">{m.titulo}</span>
                 <span className="text-xs text-suave">
