@@ -38,3 +38,20 @@ export function prepararStock(stock: FilaDbf[], productos: FilaDbf[]): StockErp 
   }
   return { porEan, sinEan };
 }
+
+/** Posibles nombres del campo de descripción en tmatpr.dbf (el ERP usa DESCRIPCIO en tlinfac). */
+const CAMPOS_DESCRIPCION = ["DESCRIPCIO", "DESCRIPCION", "DESCRIP", "DESCRI", "NOMBRE", "NOM"];
+
+/** EAN → descripción de cada artículo de tmatpr.dbf (BARRES + DESCRIPCIO). */
+export function descripcionesProductos(productos: FilaDbf[]): { ean: string; codigo: string | null; descripcion: string }[] {
+  const salida = new Map<string, { ean: string; codigo: string | null; descripcion: string }>();
+  for (const p of productos) {
+    if (p.ACT === false) continue;
+    const ean = txt(p.BARRES).replace(/\s/g, "");
+    if (!/^[0-9]{8,14}$/.test(ean) || salida.has(ean)) continue;
+    const campo = CAMPOS_DESCRIPCION.find((c) => txt(p[c]));
+    if (!campo) continue;
+    salida.set(ean, { ean, codigo: txt(p.CODI) || null, descripcion: txt(p[campo]).replace(/\s+/g, " ") });
+  }
+  return [...salida.values()];
+}

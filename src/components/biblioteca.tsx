@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listarCategorias, listarMateriales } from "@/lib/data";
 import { formatoTamano, tipoArchivo, tipoVista } from "@/lib/formato";
 import { Miniatura } from "@/components/miniatura";
+import { descripcionesErp, eanDeTitulo } from "@/lib/data/imagenes";
 import type { Ambito, Contexto } from "@/lib/types";
 
 interface Props {
@@ -47,6 +48,11 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
     ? categoria
     : (categorias.find((c) => c.slug === categoria) ?? categorias.find((c) => cuenta(c.slug) > 0) ?? categorias[0])?.slug;
   const materiales = tipo ? todos.filter((m) => m.categoria === tipo) : todos;
+  // Fotos de producto: el EAN del nombre del archivo y su descripción del ERP, sin tamaño ni fecha.
+  const esFoto = (m: { categoria: string }) => m.categoria === "fotos-del-producto";
+  const descripcionErp = await descripcionesErp(
+    materiales.filter(esFoto).map((m) => eanDeTitulo(m.titulo)).filter((e): e is string => !!e),
+  );
   const nombreMarca = new Map(ctx.marcas.map((m) => [m.id, m.nombre]));
   const nombreCategoria = new Map(categorias.map((c) => [c.slug, c.nombre]));
 
@@ -102,13 +108,29 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
                 </div>
               )}
               <div className="flex flex-1 flex-col gap-1 p-3.5">
-                <span className="font-semibold break-words">{m.titulo}</span>
-                <span className="text-xs text-suave">
-                  {[m.marcaId ? nombreMarca.get(m.marcaId) : null, nombreCategoria.get(m.categoria) ?? m.categoria].filter(Boolean).join(" · ")}
-                </span>
-                <span className="text-xs text-suave">
-                  {formatoTamano(m.tamanoBytes)} · {new Date(m.publicadoEn).toLocaleDateString("en-GB")}
-                </span>
+                {esFoto(m) ? (
+                  (() => {
+                    const ean = eanDeTitulo(m.titulo);
+                    const texto = ean ? descripcionErp.get(ean) : undefined;
+                    return (
+                      <>
+                        <span className="font-semibold break-words">{ean ?? m.titulo}</span>
+                        {texto && <span className="text-sm break-words">{texto}</span>}
+                        <span className="text-xs text-suave">{m.marcaId ? nombreMarca.get(m.marcaId) : null}</span>
+                      </>
+                    );
+                  })()
+                ) : (
+                  <>
+                    <span className="font-semibold break-words">{m.titulo}</span>
+                    <span className="text-xs text-suave">
+                      {[m.marcaId ? nombreMarca.get(m.marcaId) : null, nombreCategoria.get(m.categoria) ?? m.categoria].filter(Boolean).join(" · ")}
+                    </span>
+                    <span className="text-xs text-suave">
+                      {formatoTamano(m.tamanoBytes)} · {new Date(m.publicadoEn).toLocaleDateString("en-GB")}
+                    </span>
+                  </>
+                )}
                 <div className="mt-3 flex gap-2">
                 {tipoVista(m.mime, m.rutaArchivo) && (
                   <Link
