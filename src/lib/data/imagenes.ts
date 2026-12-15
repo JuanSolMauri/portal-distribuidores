@@ -9,6 +9,8 @@ export interface Foto {
   id: string;
   titulo: string;
   url: string;
+  /** Versión pequeña (480 px) para listas y tarjetas. */
+  miniatura: string;
 }
 
 export interface ImagenesMarca {
@@ -45,7 +47,12 @@ export async function imagenesMarca(ctx: Contexto, marcaSlug: string): Promise<I
     fotos: materiales
       .filter((m) => m.categoria === "fotos-del-producto" && url.has(m.rutaArchivo))
       .sort((a, b) => a.titulo.localeCompare(b.titulo, "en", { numeric: true }))
-      .map((m) => ({ id: m.id, titulo: m.titulo, url: url.get(m.rutaArchivo)! })),
+      .map((m) => ({
+        id: m.id,
+        titulo: m.titulo,
+        url: url.get(m.rutaArchivo)!,
+        miniatura: `/api/miniatura/${encodeURIComponent(m.id)}?v=${encodeURIComponent(m.publicadoEn)}`,
+      })),
   };
 }
 
@@ -55,7 +62,17 @@ export function fotoDeProducto(fotos: Foto[], ean: string | null, referencia: st
   if (!claves.length) return null;
   for (const f of fotos) {
     const partes = f.titulo.toUpperCase().split(/[^A-Z0-9]+/);
-    if (claves.some((k) => partes.includes(k))) return f.url;
+    if (claves.some((k) => partes.includes(k))) return f.miniatura;
+  }
+  return null;
+}
+
+/** Al revés: el producto de la lista cuya EAN (o referencia) aparece en el nombre de la foto. */
+export function productoDeFoto<P extends { ean: string | null; referencia: string | null }>(titulo: string, productos: P[]): P | null {
+  const partes = new Set(titulo.toUpperCase().split(/[^A-Z0-9]+/));
+  for (const p of productos) {
+    const claves = [p.ean, p.referencia].filter((x): x is string => !!x && x.length >= 3).map((x) => x.toUpperCase());
+    if (claves.some((k) => partes.has(k))) return p;
   }
   return null;
 }

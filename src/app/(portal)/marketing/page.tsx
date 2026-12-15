@@ -19,7 +19,6 @@ export default async function Marketing({ searchParams }: { searchParams: Params
       marca={marca}
       categoria={categoria}
       aviso={aviso}
-      filtroMarca
     />
   );
 }

@@ -25,7 +25,6 @@ export default async function MisDocumentos({ searchParams }: { searchParams: Pa
       marca={marca}
       categoria={categoria}
       aviso={aviso}
-      filtroMarca={ctx.marcas.length > 1}
     />
   );
 }

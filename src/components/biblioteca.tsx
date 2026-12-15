@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listarCategorias, listarMateriales } from "@/lib/data";
 import { formatoTamano, tipoArchivo, tipoVista } from "@/lib/formato";
+import { Miniatura } from "@/components/miniatura";
 import type { Ambito, Contexto } from "@/lib/types";
 
 interface Props {
@@ -13,8 +14,6 @@ interface Props {
   marca?: string;
   categoria?: string;
   aviso?: string;
-  /** Mostrar el filtro de marca (en la carpeta de cliente casi nunca hace falta). */
-  filtroMarca: boolean;
   /** Página de una sola categoría (Invoices): sin filtro de tipo. */
   soloCategoria?: boolean;
   /** Dentro de otra página (Invoices), el título va como subtítulo. */
@@ -27,20 +26,29 @@ const chip = (activo: boolean) =>
   }`;
 
 /** Lista de materiales con filtros por marca y categoría y botón de descarga. */
-export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca, categoria, aviso, filtroMarca, soloCategoria = false, subseccion = false }: Props) {
-  const enlace = (m?: string, c?: string) => {
+export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca, categoria, aviso, soloCategoria = false, subseccion = false }: Props) {
+  // La marca se elige arriba, en la barra de marcas; sin elegir, la primera.
+  const marcaSel = ctx.marcas.find((m) => m.slug === marca) ?? ctx.marcas[0];
+
+  const enlace = (c?: string) => {
     const q = new URLSearchParams();
-    if (m) q.set("marca", m);
+    if (marcaSel) q.set("marca", marcaSel.slug);
     if (c && !soloCategoria) q.set("categoria", c);
     const s = q.toString();
     return s ? `${ruta}?${s}` : ruta;
   };
 
-  const [categorias, todos] = await Promise.all([listarCategorias(ambito), listarMateriales(ctx, { ambito, marca })]);
-  const materiales = categoria ? todos.filter((m) => m.categoria === categoria) : todos;
+  const [categorias, lista] = await Promise.all([listarCategorias(ambito), listarMateriales(ctx, { ambito })]);
+  // En las carpetas de cliente, lo que no es de ninguna marca se ve con todas.
+  const todos = lista.filter((m) => !marcaSel || m.marcaId === marcaSel.id || (ambito === "cliente" && !m.marcaId));
+  const cuenta = (slug: string) => todos.filter((m) => m.categoria === slug).length;
+  // Sin «All»: por defecto, el primer tipo con archivos (Presentation, si tiene).
+  const tipo = soloCategoria
+    ? categoria
+    : (categorias.find((c) => c.slug === categoria) ?? categorias.find((c) => cuenta(c.slug) > 0) ?? categorias[0])?.slug;
+  const materiales = tipo ? todos.filter((m) => m.categoria === tipo) : todos;
   const nombreMarca = new Map(ctx.marcas.map((m) => [m.id, m.nombre]));
   const nombreCategoria = new Map(categorias.map((c) => [c.slug, c.nombre]));
-  const cuenta = (slug: string) => todos.filter((m) => m.categoria === slug).length;
 
   return (
     <div className="flex flex-col gap-5">
@@ -55,25 +63,12 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
         </p>
       )}
 
-      {filtroMarca && (
-        <div className="flex flex-col gap-2">
-          <span className="text-xs text-suave">Brand</span>
-          <div className="flex flex-wrap gap-2">
-            <Link href={enlace(undefined, categoria)} className={chip(!marca)}>All</Link>
-            {ctx.marcas.map((m) => (
-              <Link key={m.id} href={enlace(m.slug, categoria)} className={chip(marca === m.slug)}>{m.nombre}</Link>
-            ))}
-          </div>
-        </div>
-      )}
-
       {!soloCategoria && (
       <div className="flex flex-col gap-2">
         <span className="text-xs text-suave">Type</span>
         <div className="flex flex-wrap gap-2">
-          <Link href={enlace(marca)} className={chip(!categoria)}>All ({todos.length})</Link>
           {categorias.map((c) => (
-            <Link key={c.slug} href={enlace(marca, c.slug)} className={chip(categoria === c.slug)}>
+            <Link key={c.slug} href={enlace(c.slug)} className={chip(tipo === c.slug)}>
               {c.nombre} ({cuenta(c.slug)})
             </Link>
           ))}
@@ -83,15 +78,29 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
 
       {materiales.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[#c5ced8] bg-white p-8 text-center text-suave">
-          Nothing here yet{categoria ? ` in ${nombreCategoria.get(categoria) ?? "this category"}` : ""}. It will appear here once published.
+          Nothing here yet{marcaSel ? ` for ${marcaSel.nombre}` : ""}{tipo ? ` in ${nombreCategoria.get(tipo) ?? "this category"}` : ""}. It will appear here once published.
         </div>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
           {materiales.map((m) => (
             <li key={m.id} className="flex flex-col overflow-hidden rounded-xl border border-borde bg-white">
-              <div className="flex h-24 items-center justify-center bg-[#e3eaf0] text-xs font-semibold tracking-wide text-suave">
-                {tipoArchivo(m.mime, m.rutaArchivo)}
-              </div>
+              {ctx.modo !== "demo" && tipoVista(m.mime, m.rutaArchivo) === "imagen" ? (
+                <Link
+                  href={`/ver/${encodeURIComponent(m.id)}?volver=${encodeURIComponent(ruta)}`}
+                  aria-label={`View ${m.titulo}`}
+                  className="flex h-40 items-center justify-center border-b border-borde bg-white p-2 text-xs font-semibold tracking-wide text-suave no-underline"
+                >
+                  <Miniatura
+                    src={`/api/miniatura/${encodeURIComponent(m.id)}?v=${encodeURIComponent(m.publicadoEn)}`}
+                    alt={m.titulo}
+                    texto={tipoArchivo(m.mime, m.rutaArchivo)}
+                  />
+                </Link>
+              ) : (
+                <div className="flex h-24 items-center justify-center bg-[#e3eaf0] text-xs font-semibold tracking-wide text-suave">
+                  {tipoArchivo(m.mime, m.rutaArchivo)}
+                </div>
+              )}
               <div className="flex flex-1 flex-col gap-1 p-3.5">
                 <span className="font-semibold break-words">{m.titulo}</span>
                 <span className="text-xs text-suave">

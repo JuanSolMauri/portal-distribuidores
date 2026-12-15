@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { salir } from "@/app/acciones";
+import { Suspense } from "react";
 import { BarraDemo } from "@/components/barra-demo";
+import { BarraMarcas } from "@/components/barra-marcas";
 import { Navegacion } from "@/components/navegacion";
 import { COOKIE_DEMO, obtenerAcceso } from "@/lib/data";
 import { usuarioDemoPorDefecto, usuariosDemo } from "@/lib/data/demo";
@@ -47,15 +49,9 @@ export default async function LayoutPortal({ children }: { children: React.React
         />
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-borde bg-white px-6 py-2.5">
-        <span className="mr-1 text-xs text-suave">{esInterno(ctx.usuario.rol) ? "Brands:" : "Authorised brands:"}</span>
-        {ctx.marcas.length === 0 && <span className="text-xs text-suave">none yet</span>}
-        {ctx.marcas.map((m) => (
-          <span key={m.id} className="rounded-full border border-acento px-3 py-1 text-[13px] font-medium text-acento">
-            {m.nombre}
-          </span>
-        ))}
-      </div>
+      <Suspense>
+        <BarraMarcas marcas={ctx.marcas} etiqueta={esInterno(ctx.usuario.rol) ? "Brands:" : "Authorised brands:"} />
+      </Suspense>
 
       <div className="sticky top-0 z-20 border-b border-borde bg-white/95 backdrop-blur">
         <div className="mx-auto max-w-[1360px] px-4 md:px-6">

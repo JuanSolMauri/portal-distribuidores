@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { obtenerContexto } from "@/lib/data";
-import { fotoDeProducto, imagenesMarca } from "@/lib/data/imagenes";
+import { fotoDeProducto, imagenesMarca, productoDeFoto } from "@/lib/data/imagenes";
 import { catalogoPedido, listarAsignaciones } from "@/lib/data/pedidos";
 import { esInterno } from "@/lib/types";
 import { FormularioPedido } from "./formulario";
@@ -131,16 +131,26 @@ export default async function Pedidos({ searchParams }: { searchParams: Params }
                 </div>
               ) : (
                 <ul className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
-                  {imagenes.fotos.map((f) => (
-                    <li key={f.id} className="flex flex-col overflow-hidden rounded-xl border border-borde bg-white">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={f.url} alt={f.titulo} loading="lazy" className="aspect-square w-full bg-white object-contain p-2" />
-                      <div className="flex items-center justify-between gap-2 border-t border-borde px-3 py-2">
-                        <span className="min-w-0 truncate text-xs" title={f.titulo}>{f.titulo}</span>
-                        <a href={`/api/descargar/${encodeURIComponent(f.id)}?volver=/marketing`} className="shrink-0 text-xs font-semibold">Download</a>
-                      </div>
-                    </li>
-                  ))}
+                  {imagenes.fotos.map((f) => {
+                    const producto = productoDeFoto(f.titulo, elegida.productos);
+                    return (
+                      <li key={f.id} className="flex flex-col overflow-hidden rounded-xl border border-borde bg-white">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={f.miniatura} alt={producto?.descripcion ?? f.titulo} loading="lazy" className="aspect-square w-full bg-white object-contain p-2" />
+                        <div className="flex flex-1 flex-col gap-1 border-t border-borde px-3 py-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="min-w-0 truncate text-xs" title={f.titulo}>{f.titulo}</span>
+                            <a href={`/api/descargar/${encodeURIComponent(f.id)}?volver=/marketing`} className="shrink-0 text-xs font-semibold">Download</a>
+                          </div>
+                          {producto && (
+                            <span className="line-clamp-2 text-xs text-suave" title={producto.descripcion}>
+                              {producto.descripcion}
+                            </span>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )
             ) : !elegida.lista ? (
