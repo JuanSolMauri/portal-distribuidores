@@ -46,11 +46,13 @@ export async function importarErp() {
   try {
     const r = await importarFacturas(supabase, data.valor);
     texto = `Importadas ${r.facturas} facturas (${r.lineas} líneas) de ${r.clientes} clientes.`;
+    texto += r.descripciones == null ? " Las descripciones de producto no se guardaron (¿falta ejecutar 0012_productos_erp.sql?)." : ` Descripciones de producto: ${r.descripciones}.`;
   } catch (e) {
     console.error("[erp] importar", e);
     volver("error", `No se pudo importar: ${e instanceof Error ? e.message : String(e)}`);
   }
   revalidatePath("/facturas");
+  revalidatePath("/marketing");
   volver("ok", texto);
 }
 
@@ -90,6 +92,7 @@ export async function importarStock() {
     const r = await importarStockErp(supabase, erp, stock, archivo);
     texto = `Stock importado de ${r.archivo}: ${r.productos} productos (${r.unidades.toLocaleString("es-ES")} unidades).`;
     if (r.sinEan) texto += ` ${r.sinEan} artículos con stock no tienen EAN y no se pueden mostrar.`;
+    texto += r.descripciones == null ? " Las descripciones de producto no se guardaron (¿falta ejecutar 0012_productos_erp.sql?)." : ` Descripciones de producto: ${r.descripciones}.`;
   } catch (e) {
     console.error("[erp] stock", e);
     volver("error", `No se pudo importar el stock: ${e instanceof Error ? e.message : String(e)}`);

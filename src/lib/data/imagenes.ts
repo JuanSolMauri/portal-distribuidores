@@ -76,3 +76,17 @@ export function productoDeFoto<P extends { ean: string | null; referencia: strin
   }
   return null;
 }
+
+/** El EAN que lleva el nombre de una foto (8 a 14 cifras seguidas), si lo lleva. */
+export function eanDeTitulo(titulo: string): string | null {
+  return titulo.match(/(?<![0-9])[0-9]{8,14}(?![0-9])/)?.[0] ?? null;
+}
+
+/** Descripción de cada EAN según el ERP (tabla productos_erp; vacía si falta la migración 0012). */
+export async function descripcionesErp(eans: string[]): Promise<Map<string, string>> {
+  if (modoDemo || !eans.length) return new Map();
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from("productos_erp").select("ean, descripcion").in("ean", [...new Set(eans)]);
+  if (error) return new Map();
+  return new Map((data ?? []).map((r) => [r.ean as string, r.descripcion as string]));
+}

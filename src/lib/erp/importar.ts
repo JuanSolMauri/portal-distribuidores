@@ -3,7 +3,7 @@ import { descargar, listarCarpeta, type ArchivoDrive } from "@/lib/drive";
 import type { crearClienteServidor } from "@/lib/supabase/server";
 import { leerDbf, type FilaDbf } from "./dbf";
 import { prepararFacturas } from "./facturas";
-import { prepararStock } from "./stock";
+import { descripcionesProductos, prepararStock } from "./stock";
 
 type Supabase = Awaited<ReturnType<typeof crearClienteServidor>>;
 
@@ -46,10 +46,28 @@ async function dbfs(carpeta: string) {
 }
 
 
+/**
+ * Guarda la descripción de cada producto (por EAN) de tmatpr.dbf, para Marketing → Product Photos.
+ * Devuelve cuántos productos; null si falta la tabla (migración 0012 sin ejecutar).
+ */
+async function guardarDescripciones(supabase: Supabase, productos: FilaDbf[]): Promise<number | null> {
+  const filas = descripcionesProductos(productos).map((p) => ({ ...p, actualizado_en: new Date().toISOString() }));
+  for (let i = 0; i < filas.length; i += 1000) {
+    const { error } = await supabase.from("productos_erp").upsert(filas.slice(i, i + 1000), { onConflict: "ean" });
+    if (error) {
+      console.error("[erp] descripciones", error);
+      return null;
+    }
+  }
+  return filas.length;
+}
+
 export interface ResultadoErp {
   facturas: number;
   lineas: number;
   clientes: number;
+  /** Productos con descripción guardados (null si no se pudo). */
+  descripciones: number | null;
 }
 
 /**
@@ -58,10 +76,12 @@ export interface ResultadoErp {
  */
 export async function importarFacturas(supabase: Supabase, carpeta: string): Promise<ResultadoErp> {
   const archivos = await dbfs(carpeta);
-  const [cabeceras, lineas, clientes] = await Promise.all([
+  const tmatpr = buscar(archivos, "tmatpr.dbf");
+  const [cabeceras, lineas, clientes, productos] = await Promise.all([
     tabla(archivos, "tfactures.dbf"),
     tabla(archivos, "tlinfac.dbf"),
     tabla(archivos, "tclient.dbf"),
+    tmatpr ? leer(tmatpr) : Promise.resolve([] as FilaDbf[]),
   ]);
 
   const { facturas, lineas: unicas } = prepararFacturas(cabeceras, lineas, clientes);
@@ -76,7 +96,8 @@ export async function importarFacturas(supabase: Supabase, carpeta: string): Pro
     const { error } = await supabase.from("factura_lineas").insert(unicas.slice(i, i + 1000));
     if (error) throw new Error(error.message);
   }
-  return { facturas: facturas.length, lineas: unicas.length, clientes: new Set(facturas.map((f) => f.codigo_cliente)).size };
+  const descripciones = productos.length ? await guardarDescripciones(supabase, productos) : null;
+  return { facturas: facturas.length, lineas: unicas.length, clientes: new Set(facturas.map((f) => f.codigo_cliente)).size, descripciones };
 }
 
 export interface ResultadoStock {
@@ -84,6 +105,7 @@ export interface ResultadoStock {
   unidades: number;
   sinEan: number;
   archivo: string;
+  descripciones: number | null;
 }
 
 /**
@@ -122,5 +144,6 @@ export async function importarStockErp(
   }
   let unidades = 0;
   for (const n of porEan.values()) unidades += n;
-  return { productos: porEan.size, unidades, sinEan, archivo: archivo.name };
+  const descripciones = await guardarDescripciones(supabase, productos);
+  return { productos: porEan.size, unidades, sinEan, archivo: archivo.name, descripciones };
 }
