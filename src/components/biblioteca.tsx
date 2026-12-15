@@ -116,7 +116,6 @@ export async function Biblioteca({ ctx, ambito, ruta, titulo, descripcion, marca
                       <>
                         <span className="font-semibold break-words">{ean ?? m.titulo}</span>
                         {texto && <span className="text-sm break-words">{texto}</span>}
-                        <span className="text-xs text-suave">{m.marcaId ? nombreMarca.get(m.marcaId) : null}</span>
                       </>
                     );
                   })()
