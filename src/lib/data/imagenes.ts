@@ -66,3 +66,13 @@ export function fotoDeProducto(fotos: Foto[], ean: string | null, referencia: st
   }
   return null;
 }
+
+/** Al revés: el producto de la lista cuya EAN (o referencia) aparece en el nombre de la foto. */
+export function productoDeFoto<P extends { ean: string | null; referencia: string | null }>(titulo: string, productos: P[]): P | null {
+  const partes = new Set(titulo.toUpperCase().split(/[^A-Z0-9]+/));
+  for (const p of productos) {
+    const claves = [p.ean, p.referencia].filter((x): x is string => !!x && x.length >= 3).map((x) => x.toUpperCase());
+    if (claves.some((k) => partes.has(k))) return p;
+  }
+  return null;
+}
