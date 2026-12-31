@@ -72,12 +72,12 @@ async function Ventas({ familia, marcas, ano, medida }: { familia: { slug: strin
     });
     return (
       <>
-        <Tabla medida={medida} columnas={["Familia"]} pie={sumarMeses(filas)} titulo={`Total ${ano}`}>
+        <Tabla medida={medida} centimos columnas={["Familia"]} pie={sumarMeses(filas)} titulo={`Total ${ano}`}>
           <tbody>
             {filas.map((f) => (
               <tr key={f.clave} className="border-t border-borde">
                 <th scope="row" className="px-3 py-2 text-left font-medium">{f.nombre}</th>
-                <Numeros meses={f.meses} total={f.total} medida={medida} />
+                <Numeros meses={f.meses} total={f.total} medida={medida} centimos />
               </tr>
             ))}
           </tbody>
@@ -106,7 +106,7 @@ async function Ventas({ familia, marcas, ano, medida }: { familia: { slug: strin
                 <tr key={j} className="border-t border-borde hover:bg-[#f8fafb]">
                   <td className="px-3 py-1.5 tabular-nums text-suave">{f.ean ?? ""}</td>
                   <td className="px-2 py-1.5 whitespace-nowrap">{f.referencia ?? ""}</td>
-                  <td className="min-w-64 px-2 py-1.5">{f.descripcion}</td>
+                  <td className="min-w-48 px-2 py-1.5">{f.descripcion}</td>
                   <td className="px-2 py-1.5 whitespace-nowrap text-suave">{f.formato ?? ""}</td>
                   <Numeros meses={f.meses} total={f.total} medida={medida} />
                 </tr>
@@ -132,23 +132,25 @@ function Pildora({ href, activa, children }: { href: string; activa: boolean; ch
   );
 }
 
-function numero(n: number, medida: Medida) {
-  const d = medida === "euros" ? 2 : 0;
+function numero(n: number, d: number) {
   return n.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
 }
 
-function Numeros({ meses, total, medida }: { meses: number[]; total: number; medida: Medida }) {
+/** Con céntimos solo en la pestaña Total: por producto no cabrían los 12 meses (el importe exacto sale al pasar el ratón). */
+function Numeros({ meses, total, medida, centimos }: { meses: number[]; total: number; medida: Medida; centimos?: boolean }) {
+  const d = centimos && medida === "euros" ? 2 : 0;
+  const exacto = (n: number) => (medida === "euros" && n ? `${numero(n, 2)} €` : undefined);
   return (
     <>
       {meses.map((n, i) => (
-        <td key={i} className={`px-2 py-1.5 text-right tabular-nums ${n < 0 ? "text-red-700" : ""}`}>{n ? numero(n, medida) : ""}</td>
+        <td key={i} title={exacto(n)} className={`px-1.5 py-1.5 text-right tabular-nums ${n < 0 ? "text-red-700" : ""}`}>{n ? numero(n, d) : ""}</td>
       ))}
-      <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{numero(total, medida)}</td>
+      <td title={exacto(total)} className="sticky right-0 border-l border-borde bg-white px-3 py-1.5 text-right font-semibold tabular-nums">{numero(total, d)}</td>
     </>
   );
 }
 
-function Tabla({ medida, columnas, pie, titulo, children }: { medida: Medida; columnas: string[]; pie: number[]; titulo: string; children: React.ReactNode }) {
+function Tabla({ medida, centimos, columnas, pie, titulo, children }: { medida: Medida; centimos?: boolean; columnas: string[]; pie: number[]; titulo: string; children: React.ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-borde bg-white">
       <table className="w-full text-[13px]">
@@ -156,15 +158,15 @@ function Tabla({ medida, columnas, pie, titulo, children }: { medida: Medida; co
         <thead className="bg-[#e9edf1] text-xs font-semibold text-marino">
           <tr>
             {columnas.map((c) => <th key={c} scope="col" className="px-3 py-2.5 text-left">{c}</th>)}
-            {MESES.map((m) => <th key={m} scope="col" className="px-2 py-2.5 text-right">{m}</th>)}
-            <th scope="col" className="px-3 py-2.5 text-right">TOTAL</th>
+            {MESES.map((m) => <th key={m} scope="col" className="px-1.5 py-2.5 text-right">{m}</th>)}
+            <th scope="col" className="sticky right-0 border-l border-borde bg-[#e9edf1] px-3 py-2.5 text-right">TOTAL</th>
           </tr>
         </thead>
         {children}
         <tfoot>
           <tr className="border-t-2 border-borde bg-[#f4f6f8] font-semibold">
             <th scope="row" colSpan={columnas.length} className="px-3 py-2.5 text-left">{titulo}</th>
-            <Numeros meses={pie} total={suma(pie)} medida={medida} />
+            <Numeros meses={pie} total={suma(pie)} medida={medida} centimos={centimos} />
           </tr>
         </tfoot>
       </table>
