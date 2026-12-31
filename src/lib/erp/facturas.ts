@@ -38,7 +38,8 @@ export function prepararFacturas(cabeceras: FilaDbf[], lineas: FilaDbf[], client
   const ids = new Set(facturas.map((f) => f.id));
 
   const filasLineas = lineas
-    .filter((r) => r.ACT !== false && ids.has(clave(r)))
+    // Sin mirar ACT: el ERP lo deja en falso en las líneas de los abonos, que también cuentan.
+    .filter((r) => ids.has(clave(r)))
     .map((r) => ({
       factura_id: clave(r),
       linea: num(r.LINIAFAC),

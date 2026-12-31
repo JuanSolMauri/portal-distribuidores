@@ -98,6 +98,8 @@ export async function calcularPlan(supabase: Supabase): Promise<Plan> {
         avisos.push(`${ruta}/${hijo.name}: está suelto; ponlo dentro de una carpeta (Presentacion, Logotipos…).`);
         continue;
       }
+      // Excel de ventas para Administración → Datos: es interno, nunca se copia a los clientes.
+      if (normalizar(hijo.name) === "datos") continue;
       const cat = buscarCategoria(hijo.name);
       if (!cat) {
         avisos.push(`${ruta}/${hijo.name}: el portal no tiene ninguna carpeta con ese nombre; se ignora.`);
