@@ -1,5 +1,6 @@
 import "server-only";
 import { modoDemo } from "@/lib/config";
+import { CLAVE_AUTOMATICO, type EstadoAutomatico } from "@/lib/erp/importar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { esInterno, type Contexto } from "@/lib/types";
 
@@ -119,17 +120,26 @@ export interface EstadoErp {
   archivoStock: string | null;
   facturas: number;
   importadoEn: string | null;
+  automatico: EstadoAutomatico | null;
   stockProductos: number;
   stockEn: string | null;
   stockArchivo: string | null;
 }
 
+function leerAutomatico(valor: string | undefined): EstadoAutomatico | null {
+  try {
+    return valor ? (JSON.parse(valor) as EstadoAutomatico) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function estadoErp(): Promise<EstadoErp> {
   if (modoDemo)
-    return { carpeta: null, carpetaStock: null, archivoStock: null, facturas: DEMO.length, importadoEn: null, stockProductos: 0, stockEn: null, stockArchivo: null };
+    return { carpeta: null, carpetaStock: null, archivoStock: null, facturas: DEMO.length, importadoEn: null, automatico: null, stockProductos: 0, stockEn: null, stockArchivo: null };
   const supabase = await crearClienteServidor();
   const [{ data: cfg }, { count }, { data: ultima }, { data: stock }, { data: marca }] = await Promise.all([
-    supabase.from("configuracion").select("clave, valor").in("clave", ["erp_carpeta", "erp_carpeta_stock", "erp_archivo_stock"]),
+    supabase.from("configuracion").select("clave, valor").in("clave", ["erp_carpeta", "erp_carpeta_stock", "erp_archivo_stock", CLAVE_AUTOMATICO]),
     supabase.from("facturas").select("id", { count: "exact", head: true }),
     supabase.from("facturas").select("importado_en").order("importado_en", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("stock_productos").select("actualizado_en, archivo, marca_id").order("actualizado_en", { ascending: false }).limit(1).maybeSingle(),
@@ -146,6 +156,7 @@ export async function estadoErp(): Promise<EstadoErp> {
     archivoStock: cfg?.find((c) => c.clave === "erp_archivo_stock")?.valor ?? null,
     facturas: count ?? 0,
     importadoEn: ultima?.importado_en ?? null,
+    automatico: leerAutomatico(cfg?.find((c) => c.clave === CLAVE_AUTOMATICO)?.valor),
     stockProductos: productos ?? 0,
     stockEn: stock?.actualizado_en ?? null,
     stockArchivo: stock?.archivo ?? null,

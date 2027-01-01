@@ -5,6 +5,8 @@ import { modoDemo, supabaseAnonKey, supabaseUrl } from "@/lib/config";
 /** Refresca la sesión de Supabase y manda a /login a quien no ha entrado. */
 export async function middleware(request: NextRequest) {
   if (modoDemo) return NextResponse.next();
+  // Las tareas programadas no tienen sesión: su ruta comprueba CRON_SECRET.
+  if (request.nextUrl.pathname.startsWith("/api/cron/")) return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {

@@ -4,6 +4,7 @@ import { obtenerContexto } from "@/lib/data";
 import { estadoErp } from "@/lib/data/facturas";
 import { configuracionDrive } from "@/lib/drive";
 import { fecha } from "@/lib/formato";
+import { faltaParaAutomatico } from "@/lib/supabase/servicio";
 import { guardarCarpeta, guardarCarpetaStock, importarErp, importarStock } from "./acciones";
 
 export const maxDuration = 60;
@@ -18,6 +19,7 @@ export default async function AdminErp({ searchParams }: { searchParams: Params 
   const puede = !demo && ["admin", "gestor"].includes(ctx.usuario.rol);
   const estado = await estadoErp();
   const cfg = configuracionDrive();
+  const falta = faltaParaAutomatico();
 
   return (
     <div className="flex flex-col gap-5">
@@ -27,7 +29,7 @@ export default async function AdminErp({ searchParams }: { searchParams: Params 
         <p className="text-suave">
           Copia al portal las facturas del programa de gestión (tfactures, tlinfac y tclient de la carpeta DADES del Drive).
           Cada distribuidor ve en <strong>Invoices</strong> las facturas de su <strong>Nº de cliente</strong>; el equipo interno las ve todas.
-          Las facturas no se actualizan solas: pulsa «Importar facturas» cuando quieras traer las nuevas.
+          Se importan solas cada hora, de 7:00 a 21:00, si el ERP ha cambiado en el Drive. Con «Importar facturas» las traes al momento.
         </p>
         {cfg.ok && (
           <p className="text-suave">
@@ -38,6 +40,20 @@ export default async function AdminErp({ searchParams }: { searchParams: Params 
           {estado.facturas} facturas en el portal
           {estado.importadoEn ? ` · última importación ${fecha(estado.importadoEn, true)}` : ""}.
         </p>
+
+        {falta.length > 0 ? (
+          <p className="rounded-lg bg-amber-50 p-3 text-amber-900">
+            Importación automática sin activar. Falta en Vercel: {falta.join(", ")}. Mientras tanto, usa el botón.
+          </p>
+        ) : estado.automatico?.error ? (
+          <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">
+            La última importación automática ({fecha(estado.automatico.revisado, true)}) falló: {estado.automatico.error}
+          </p>
+        ) : (
+          <p className="text-suave">
+            Importación automática activada{estado.automatico ? ` · última revisión ${fecha(estado.automatico.revisado, true)}` : ". Todavía no se ha ejecutado"}.
+          </p>
+        )}
 
         <form action={guardarCarpeta} className="flex flex-wrap items-end gap-3">
           <label className="flex min-w-80 flex-1 flex-col gap-1 text-suave">

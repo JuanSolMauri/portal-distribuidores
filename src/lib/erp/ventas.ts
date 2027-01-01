@@ -43,6 +43,21 @@ export const PREFIJO_MARCA: Record<string, string> = {
   "sergio-tacchini": "SRT",
 };
 
+export const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+/** Pestaña con la suma de todas las marcas. */
+export const TOTAL = "total";
+
+interface Familia {
+  slug: string;
+  nombre: string;
+}
+
+/** Pestañas de Datos: las marcas que están en el ERP y el Total. */
+export function familiasDatos(todas: Familia[]): { marcas: Familia[]; familias: Familia[] } {
+  const marcas = todas.filter((m) => PREFIJO_MARCA[m.slug]).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  return { marcas, familias: [...marcas, { slug: TOTAL, nombre: "Total" }] };
+}
+
 export const FUERA_DEL_EXCEL = "Otras referencias vendidas (no están en el Excel)";
 
 const texto = (c: Celda | undefined) => (c == null ? "" : String(c).replace(/\s+/g, " ").trim());
@@ -135,4 +150,12 @@ export function repartirVentas(
     });
   }
   return secciones;
+}
+
+/** Una fila por marca con sus ventas de cada mes. */
+export function totalesPorMarca(ventas: Record<string, LineaVenta[]>, marcas: Familia[], medida: Medida) {
+  return marcas.map((m) => {
+    const meses = sumarMeses(repartirVentas(ventas[m.slug], medida, [], new Map()).flatMap((s) => s.filas));
+    return { slug: m.slug, nombre: m.nombre, meses, total: suma(meses) };
+  });
 }

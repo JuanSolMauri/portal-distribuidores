@@ -3,9 +3,10 @@ import { descargar, listarCarpeta, type ArchivoDrive } from "@/lib/drive";
 import type { crearClienteServidor } from "@/lib/supabase/server";
 import { leerDbf, type FilaDbf } from "./dbf";
 import { prepararFacturas } from "./facturas";
+import { leerTodas } from "@/lib/supabase/paginar";
 import { descripcionesProductos, prepararStock } from "./stock";
 
-type Supabase = Awaited<ReturnType<typeof crearClienteServidor>>;
+type Supabase = Pick<Awaited<ReturnType<typeof crearClienteServidor>>, "from">;
 
 /** Clave en «configuracion» con el id de la carpeta DADES del Drive. */
 export const CLAVE_CARPETA_ERP = "erp_carpeta";
@@ -14,6 +15,9 @@ export const CLAVE_CARPETA_STOCK = "erp_carpeta_stock";
 /** Clave en «configuracion» con el nombre del archivo de stock (por defecto TstockJoan.dbf). */
 export const CLAVE_ARCHIVO_STOCK = "erp_archivo_stock";
 export const ARCHIVO_STOCK = "TstockJoan.dbf";
+
+/** Clave en «configuracion» con el resultado de la última importación automática (JSON de EstadoAutomatico). */
+export const CLAVE_AUTOMATICO = "erp_auto";
 
 /** Saca el id de carpeta de un enlace de Drive (…/folders/<id>) o lo devuelve tal cual. */
 export function idCarpeta(texto: string): string | null {
@@ -72,10 +76,14 @@ export interface ResultadoErp {
 
 /**
  * Copia las facturas del ERP (tfactures + tlinfac, con el nombre de tclient) a Supabase.
- * Sustituye todas las facturas anteriores: el ERP es la fuente.
+ * El ERP es la fuente: primero se guardan las suyas y al final se quitan las que ya no tiene,
+ * así que un fallo a medias nunca deja el portal sin facturas.
  */
 export async function importarFacturas(supabase: Supabase, carpeta: string): Promise<ResultadoErp> {
-  const archivos = await dbfs(carpeta);
+  return importarDe(supabase, await dbfs(carpeta), false);
+}
+
+async function importarDe(supabase: Supabase, archivos: ArchivoDrive[], automatico: boolean): Promise<ResultadoErp> {
   const tmatpr = buscar(archivos, "tmatpr.dbf");
   const [cabeceras, lineas, clientes, productos] = await Promise.all([
     tabla(archivos, "tfactures.dbf"),
@@ -86,18 +94,89 @@ export async function importarFacturas(supabase: Supabase, carpeta: string): Pro
 
   const { facturas, lineas: unicas } = prepararFacturas(cabeceras, lineas, clientes);
 
-  const borrar = await supabase.from("facturas").delete().neq("id", "");
-  if (borrar.error) throw new Error(borrar.error.message);
+  if (!facturas.length || !unicas.length) throw new Error("Las tablas del ERP no tienen facturas. No se ha cambiado nada.");
+  const [idsAntes, lineasAntes] = await Promise.all([
+    leerTodas<{ id: string }>((a, b) => supabase.from("facturas").select("id").order("id").range(a, b)),
+    leerTodas<{ factura_id: string; linea: number }>((a, b) =>
+      supabase.from("factura_lineas").select("factura_id, linea").order("factura_id").order("linea").range(a, b),
+    ),
+  ]);
+  // Sin nadie mirando, una tabla a medio copiar no debe borrar el histórico.
+  if (automatico && facturas.length < idsAntes.length * 0.8) {
+    throw new Error(`El ERP trae ${facturas.length} facturas y en el portal hay ${idsAntes.length}. No se ha cambiado nada; si es correcto, pulsa «Importar facturas».`);
+  }
+
+  const importado_en = new Date().toISOString();
   for (let i = 0; i < facturas.length; i += 500) {
-    const { error } = await supabase.from("facturas").insert(facturas.slice(i, i + 500));
+    const { error } = await supabase.from("facturas").upsert(facturas.slice(i, i + 500).map((f) => ({ ...f, importado_en })), { onConflict: "id" });
     if (error) throw new Error(error.message);
   }
   for (let i = 0; i < unicas.length; i += 1000) {
-    const { error } = await supabase.from("factura_lineas").insert(unicas.slice(i, i + 1000));
+    const { error } = await supabase.from("factura_lineas").upsert(unicas.slice(i, i + 1000), { onConflict: "factura_id,linea" });
+    if (error) throw new Error(error.message);
+  }
+
+  const ids = new Set(facturas.map((f) => f.id));
+  const sobran = idsAntes.filter((f) => !ids.has(f.id)).map((f) => f.id);
+  for (let i = 0; i < sobran.length; i += 100) {
+    const { error } = await supabase.from("facturas").delete().in("id", sobran.slice(i, i + 100));
+    if (error) throw new Error(error.message);
+  }
+  const claves = new Set(unicas.map((l) => `${l.factura_id}|${l.linea}`));
+  const lineasQueSobran = new Map<string, number[]>();
+  for (const l of lineasAntes) {
+    if (!ids.has(l.factura_id) || claves.has(`${l.factura_id}|${l.linea}`)) continue;
+    lineasQueSobran.set(l.factura_id, [...(lineasQueSobran.get(l.factura_id) ?? []), l.linea]);
+  }
+  for (const [factura, numeros] of lineasQueSobran) {
+    const { error } = await supabase.from("factura_lineas").delete().eq("factura_id", factura).in("linea", numeros);
     if (error) throw new Error(error.message);
   }
   const descripciones = productos.length ? await guardarDescripciones(supabase, productos) : null;
   return { facturas: facturas.length, lineas: unicas.length, clientes: new Set(facturas.map((f) => f.codigo_cliente)).size, descripciones };
+}
+
+export interface EstadoAutomatico {
+  /** Última vez que se miró el Drive. */
+  revisado: string;
+  /** Archivos del ERP ya importados, para no repetir si no han cambiado. */
+  version: string | null;
+  error: string | null;
+}
+
+/** Importación programada: solo importa si las tablas del ERP han cambiado en el Drive, y deja anotado el resultado. */
+export async function importarSiHayCambios(supabase: Supabase): Promise<{ importado: ResultadoErp | null }> {
+  const { data, error } = await supabase.from("configuracion").select("clave, valor").in("clave", [CLAVE_CARPETA_ERP, CLAVE_AUTOMATICO]);
+  if (error) throw new Error(error.message);
+  const valor = (clave: string) => data?.find((d) => d.clave === clave)?.valor as string | undefined;
+  let version: string | null = null;
+  try {
+    version = (JSON.parse(valor(CLAVE_AUTOMATICO) ?? "null") as EstadoAutomatico | null)?.version ?? null;
+  } catch {
+    // Anotación ilegible: se importa de nuevo.
+  }
+  const anotar = async (e: string | null) => {
+    const estado: EstadoAutomatico = { revisado: new Date().toISOString(), version, error: e };
+    const r = await supabase.from("configuracion").upsert({ clave: CLAVE_AUTOMATICO, valor: JSON.stringify(estado), actualizado_en: estado.revisado });
+    if (r.error) console.error("[erp] anotar", r.error);
+  };
+
+  try {
+    const carpeta = valor(CLAVE_CARPETA_ERP);
+    if (!carpeta) throw new Error("Falta guardar la carpeta DADES en Administración → ERP.");
+    const archivos = await dbfs(carpeta);
+    const actual = ["tfactures.dbf", "tlinfac.dbf", "tclient.dbf", "tmatpr.dbf"]
+      .map((n) => buscar(archivos, n))
+      .map((a) => (a ? `${a.id}@${a.modifiedTime}` : "-"))
+      .join(" ");
+    const importado = actual === version ? null : await importarDe(supabase, archivos, true);
+    version = actual;
+    await anotar(null);
+    return { importado };
+  } catch (e) {
+    await anotar(e instanceof Error ? e.message : String(e));
+    throw e;
+  }
 }
 
 export interface ResultadoStock {
