@@ -5,6 +5,7 @@ import { CARPETA, configuracionDrive, descargar, listarCarpeta } from "@/lib/dri
 import { leerPlantilla, PREFIJO_MARCA, type LineaVenta, type SeccionPlantilla } from "@/lib/erp/ventas";
 import { normalizar } from "@/lib/formato";
 import { leerFilasExcel } from "@/lib/listas/excel";
+import { leerTodas } from "@/lib/supabase/paginar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof crearClienteServidor>>;
@@ -12,24 +13,11 @@ type Supabase = Awaited<ReturnType<typeof crearClienteServidor>>;
 /** Cliente del Drive con los Excel de ventas: Clientes/Olevi Biotech/<Marca>/Datos. */
 const CLIENTE_DATOS = "Olevi Biotech";
 
-const PAGINA = 1000; // máximo de filas por petición en Supabase
-
-async function todas<T>(pedir: (desde: number, hasta: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
-  const salida: T[] = [];
-  for (let i = 0; ; i += PAGINA) {
-    const { data, error } = await pedir(i, i + PAGINA - 1);
-    if (error) throw new Error(error.message);
-    const filas = (data ?? []) as T[];
-    salida.push(...filas);
-    if (filas.length < PAGINA) return salida;
-  }
-}
-
 /** Años con facturas, del más reciente al más antiguo. */
 export async function anosConFacturas(): Promise<number[]> {
   if (modoDemo) return [2026];
   const supabase = await crearClienteServidor();
-  const filas = await todas<{ fecha: string }>((a, b) =>
+  const filas = await leerTodas<{ fecha: string }>((a, b) =>
     supabase.from("facturas").select("fecha").not("fecha", "is", null).order("id").range(a, b),
   );
   return [...new Set(filas.map((f) => Number(f.fecha.slice(0, 4))))].sort((a, b) => b - a);
@@ -73,13 +61,13 @@ export async function ventasDelAno(ano: number): Promise<Record<string, LineaVen
 }
 
 function facturasDelAno(supabase: Supabase, ano: number) {
-  return todas<{ id: string; fecha: string; base: number | string }>((a, b) =>
+  return leerTodas<{ id: string; fecha: string; base: number | string }>((a, b) =>
     supabase.from("facturas").select("id, fecha, base").gte("fecha", `${ano}-01-01`).lte("fecha", `${ano}-12-31`).order("id").range(a, b),
   );
 }
 
 function lineasDelAno(supabase: Supabase, ano: number) {
-  return todas<{ factura_id: string; material: string | null; descripcion: string | null; cantidad: number | string; total: number | string }>((a, b) =>
+  return leerTodas<{ factura_id: string; material: string | null; descripcion: string | null; cantidad: number | string; total: number | string }>((a, b) =>
     supabase
       .from("factura_lineas")
       .select("factura_id, material, descripcion, cantidad, total, facturas!inner(fecha)")
@@ -95,7 +83,7 @@ function lineasDelAno(supabase: Supabase, ano: number) {
 export async function codigosPorEan(): Promise<Map<string, string>> {
   if (modoDemo) return new Map();
   const supabase = await crearClienteServidor();
-  const filas = await todas<{ ean: string; codigo: string | null }>((a, b) =>
+  const filas = await leerTodas<{ ean: string; codigo: string | null }>((a, b) =>
     supabase.from("productos_erp").select("ean, codigo").order("ean").range(a, b),
   );
   return new Map(filas.filter((f) => f.codigo).map((f) => [f.ean, f.codigo!.toUpperCase()]));

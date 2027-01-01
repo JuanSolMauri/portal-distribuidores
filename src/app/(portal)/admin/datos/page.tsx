@@ -2,14 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { obtenerContexto } from "@/lib/data";
 import { anosConFacturas, codigosPorEan, excelDatos, ventasDelAno } from "@/lib/data/ventas";
-import { PREFIJO_MARCA, repartirVentas, suma, sumarMeses, type FilaVentas, type Medida } from "@/lib/erp/ventas";
+import { familiasDatos, MESES, repartirVentas, suma, sumarMeses, TOTAL, totalesPorMarca, type FilaVentas, type Medida } from "@/lib/erp/ventas";
 
 export const maxDuration = 60;
 
 type Params = Promise<{ familia?: string; ver?: string; ano?: string }>;
-
-const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-const TOTAL = "total";
 
 /** Datos: unidades y euros facturados por producto y mes, con las filas del Excel de la carpeta Datos del Drive. */
 export default async function AdminDatos({ searchParams }: { searchParams: Params }) {
@@ -17,8 +14,7 @@ export default async function AdminDatos({ searchParams }: { searchParams: Param
   if (!ctx) redirect("/login");
   const p = await searchParams;
 
-  const marcas = ctx.marcas.filter((m) => PREFIJO_MARCA[m.slug]).sort((a, b) => a.nombre.localeCompare(b.nombre));
-  const familias = [...marcas.map((m) => ({ slug: m.slug, nombre: m.nombre })), { slug: TOTAL, nombre: "Total" }];
+  const { marcas, familias } = familiasDatos(ctx.marcas);
   const familia = familias.find((f) => f.slug === p.familia) ?? familias[0];
   const medida: Medida = p.ver === "euros" ? "euros" : "cantidad";
   const anos = await anosConFacturas();
@@ -47,10 +43,18 @@ export default async function AdminDatos({ searchParams }: { searchParams: Param
           <Pildora href={enlace({ ver: "cantidad" })} activa={medida === "cantidad"}>Ventas x Cantidad</Pildora>
           <Pildora href={enlace({ ver: "euros" })} activa={medida === "euros"}>Ventas x €</Pildora>
         </nav>
-        <nav aria-label="Año" className="flex flex-wrap gap-2">
+        <nav aria-label="Año y descarga" className="flex flex-wrap gap-2">
           {anos.map((a) => (
             <Pildora key={a} href={enlace({ ano: a })} activa={a === ano}>{a}</Pildora>
           ))}
+          {ano !== undefined && (
+            <a
+              href={`/api/datos/excel?${new URLSearchParams({ familia: familia.slug, ano: String(ano) })}`}
+              className="ml-2 inline-flex min-h-9 items-center rounded-full border border-acento bg-white px-3.5 text-[13px] font-semibold text-acento no-underline"
+            >
+              Descargar Excel
+            </a>
+          )}
         </nav>
       </div>
       {ano === undefined ? (
@@ -66,16 +70,13 @@ async function Ventas({ familia, marcas, ano, medida }: { familia: { slug: strin
   const ventas = await ventasDelAno(ano);
 
   if (familia.slug === TOTAL) {
-    const filas = marcas.map((m) => {
-      const meses = sumarMeses(repartirVentas(ventas[m.slug], medida, [], new Map()).flatMap((s) => s.filas));
-      return { clave: m.slug, nombre: m.nombre, meses, total: suma(meses) };
-    });
+    const filas = totalesPorMarca(ventas, marcas, medida);
     return (
       <>
         <Tabla medida={medida} centimos columnas={["Familia"]} pie={sumarMeses(filas)} titulo={`Total ${ano}`}>
           <tbody>
             {filas.map((f) => (
-              <tr key={f.clave} className="border-t border-borde">
+              <tr key={f.slug} className="border-t border-borde">
                 <th scope="row" className="px-3 py-2 text-left font-medium">{f.nombre}</th>
                 <Numeros meses={f.meses} total={f.total} medida={medida} centimos />
               </tr>
@@ -180,7 +181,7 @@ function Nota({ medida, archivo }: { medida: Medida; archivo?: string | null }) 
       {medida === "euros"
         ? "Importe neto de los productos facturados, sin IVA y con los abonos restados. No incluye portes, comisiones ni otros cargos."
         : "Unidades facturadas, incluidas las que van sin cargo (testers, regalos y muestras) y con los abonos restados."}{" "}
-      Se actualiza al importar facturas en ERP.
+      Se actualiza con cada importación de facturas del ERP.
       {archivo && ` Productos según «${archivo}», de la carpeta Datos del Drive.`}
     </p>
   );

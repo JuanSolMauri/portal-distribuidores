@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "importar-facturas": {
+      "schedule": "0 7-21 * * *",
+      "timezone": "Europe/Madrid",
+      "path": "/api/cron/facturas",
+      "requestMethod": "GET"
+    }
+  }
+}

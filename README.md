@@ -50,6 +50,7 @@ Abre http://localhost:3000. Sin variables de entorno arranca en **modo demo**: s
    - **Listas de precios:** importar un Excel del portal (las Export Price List del Drive) como lista de una marca, y elegir qué lista usa cada cliente para cada marca. Se reconocen las columnas EAN, REF, DESCRIPTION, RRP y EXPORT/EXW PRICE y los títulos de sección; antes de guardar se ve una vista previa. Migración `0005_pedidos.sql`.
    - **Pedidos:** todos los pedidos de todos los clientes, con filtros y cambio de estado. En la pestaña Pedidos, el equipo interno elige «Ver como» un cliente para ver sus precios y pedir en su nombre. El precio de cada línea lo pone la base de datos (`crear_pedido`) con la lista del cliente, nunca el navegador.
    - **Datos:** unidades y euros facturados por producto y mes, por marca y en total. Las cantidades salen de las facturas importadas del ERP; los productos y su orden, del Excel de `Clientes/Olevi Biotech/<Marca>/Datos` en el Drive (si no hay, se listan los productos vendidos).
+   - **Importación automática de facturas:** Vercel llama cada hora (7:00–21:00, `vercel.json`) a `/api/cron/facturas`. Necesita en Vercel `SUPABASE_SECRET_KEY` (clave secreta de Supabase, solo servidor) y `CRON_SECRET` (texto aleatorio), y la migración `0013`.
    - **Clientes y usuarios:** crear clientes, elegir sus marcas y dar acceso a personas. El usuario se crea antes en Supabase (Authentication → Users → Add user) y después se le asigna cliente y tipo con «Dar acceso».
 
 ## Cómo funcionan los permisos
